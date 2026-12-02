@@ -1,0 +1,13 @@
+
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "PoupeApi (https)",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/src/PoupeApi.Api/PoupeApi.Api.csproj",
+      "launchConfigurationId": "TargetFramework=;https"
+    }
+  ]
+}
