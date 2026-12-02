@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Certificados locais de desenvolvimento (gerados pelo dotnet dev-certs)
+*.pem

@@ -1,0 +1,16 @@
+# PostgreSQL local para desenvolvimento (imagem em docker/postgres/Dockerfile)
+# Subir:   docker compose up -d --build
+# Parar:   docker compose down        (os dados ficam no volume poupe-pgdata)
+# Zerar:   docker compose down -v     (apaga também os dados)
+services:
+  postgres:
+    build: ./docker/postgres
+    image: poupe-postgres
+    container_name: poupe-postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - poupe-pgdata:/var/lib/postgresql/data
+
+volumes:
+  poupe-pgdata:
