@@ -1,0 +1,285 @@
+# Poupe-app
+
+Aplicação de **controle financeiro pessoal**. Ela registra a renda e os gastos de cada mês, organiza os lançamentos por categoria, acompanha compras parceladas e mostra quanto sobra no mês.
+
+O modelo de dados veio de uma planilha de controle mensal: cada aba de mês ("Janeiro 26", "Novembro 26"...) virou um **mês de referência**, cada linha virou um **lançamento**, e a aba "Parcelas" virou **parcelamentos**.
+
+---
+
+## Sumário
+
+- [Funcionalidades](#funcionalidades)
+- [Tecnologias](#tecnologias)
+- [Estrutura do repositório](#estrutura-do-repositório)
+- [Arquitetura do backend](#arquitetura-do-backend)
+- [Modelo de dados](#modelo-de-dados)
+- [Como rodar](#como-rodar)
+- [API](#api)
+- [Testes](#testes)
+- [Migrations](#migrations)
+- [Como contribuir](#como-contribuir)
+- [Documentação detalhada](#documentação-detalhada)
+- [Status do projeto](#status-do-projeto)
+
+---
+
+## Funcionalidades
+
+| Funcionalidade | Status |
+|---|---|
+| Categorias: listar, consultar e criar (com validação e nome único) | ✅ Implementada |
+| Meses de referência: renda base, renda extra, total de gastos, positivo, pendente, % gasto | 🧩 Modelo e cálculos prontos; falta a API |
+| Lançamentos: gastos do mês, status Pago/Pendente, vínculo com parcela ("3/10") | 🧩 Modelo pronto; falta a API |
+| Parcelamentos: valor total, parcelas pagas e restantes, saldo restante, quitado | 🧩 Modelo e cálculos prontos; falta a API |
+| Configuração: renda mensal base e percentual de alerta de gastos | 🧩 Modelo e valores iniciais prontos; falta a API |
+
+## Tecnologias
+
+**Backend** (`poupe-app-back`)
+
+| | |
+|---|---|
+| Plataforma | .NET 10 (LTS), ASP.NET Core Web API |
+| Banco de dados | PostgreSQL 17 |
+| Acesso a dados | Entity Framework Core 10 + Npgsql |
+| Documentação da API | OpenAPI + Swagger UI |
+| Testes | xUnit v3 sobre Microsoft.Testing.Platform, EF Core InMemory |
+| Ferramentas | `dotnet-ef` (migrations), CSharpier (formatação), Docker |
+
+## Estrutura do repositório
+
+```
+Poupe-app/
+├── README.md                  este arquivo
+├── index-memory-workspace/    documentação detalhada (arquitetura, mudanças, execução, Docker)
+├── poupe-app-back/            API .NET 10 em Clean Architecture
+│   ├── PoupeApp.slnx          solução
+│   ├── Directory.Build.props  configuração comum dos projetos (net10.0, nullable...)
+│   ├── Directory.Packages.props  versões fixas de todos os pacotes NuGet
+│   ├── global.json            SDK .NET 10 + plataforma de testes
+│   ├── dotnet-tools.json      ferramentas locais (dotnet-ef, csharpier)
+│   ├── docker-compose.yml     sobe o PostgreSQL
+│   ├── docker/postgres/       Dockerfile do PostgreSQL
+│   ├── src/
+│   │   ├── PoupeApp.Domain/        entidades e regras de negócio
+│   │   ├── PoupeApp.Application/   casos de uso, DTOs, interfaces
+│   │   ├── PoupeApp.Infra/         EF Core, PostgreSQL, repositórios, migrations
+│   │   └── PoupeApp.Web/           API: controllers, Program.cs, configuração
+│   └── tests/
+│       └── PoupeApp.Tests/         testes de Domain, Application e Infra
+└── pupe-app-Front-end/        front-end (ver "Status do projeto")
+```
+
+## Arquitetura do backend
+
+O backend segue **Clean Architecture**: as dependências sempre apontam para dentro, em direção ao domínio.
+
+```
+   PoupeApp.Web  ──▶  PoupeApp.Application  ──▶  PoupeApp.Domain
+        │                     ▲
+        └──▶  PoupeApp.Infra ─┘
+```
+
+| Camada | Responsabilidade | Pode depender de |
+|---|---|---|
+| **Domain** | Entidades (`Categoria`, `Lancamento`, `MesReferencia`, `Parcelamento`, `Configuracao`) e cálculos como o positivo do mês e o saldo de parcelas | nada |
+| **Application** | Casos de uso (`CategoriaService`), DTOs, interfaces de repositório e `IUnitOfWork`, exceções de negócio | Domain |
+| **Infra** | `AppDbContext`, mapeamento das tabelas (`IEntityTypeConfiguration`), valores iniciais do banco, repositórios, migrations | Application |
+| **Web** | `Program.cs`, controllers e conversão de exceções em respostas HTTP | Application, Infra |
+
+**Caminho de uma requisição:** o controller (Web) chama o serviço (Application), que valida e aplica as regras; o serviço usa o repositório (Infra), que grava no PostgreSQL. Os erros de negócio viram respostas HTTP padronizadas (`ProblemDetails`):
+
+| Exceção | HTTP |
+|---|---|
+| `ValidationException` | 400 Bad Request |
+| `NotFoundException` | 404 Not Found |
+| `ConflictException` | 409 Conflict |
+
+## Modelo de dados
+
+```
+Configuracao (registro único)          Categoria
+                                           │ 1..N  (não pode ser apagada se tiver lançamentos)
+                                           ▼
+MesReferencia ──── 1..N (cascade) ───▶ Lancamento ◀──── N..1 (set null) ──── Parcelamento
+(único por ano + mês)                  Status: "Pendente" | "Pago"
+```
+
+| Tabela | Destaques |
+|---|---|
+| `Configuracoes` | Renda mensal base (valor inicial R$ 6.000) e percentual de alerta (90%) |
+| `Categorias` | Nome único. Começa com 10 categorias: Moradia, Contas, Alimentação, Saúde e bem-estar, Educação, Pessoal, Compras, Impostos, Parcelamentos, Outros |
+| `MesesReferencia` | Ano (2000–2100) e mês (1–12), com um único registro por ano + mês; renda base, renda extra e valores à parte |
+| `Lancamentos` | Descrição, valor, valor alternativo, status gravado como texto, número da parcela |
+| `Parcelamentos` | Valor da parcela, número de parcelas (1–600), mês da primeira parcela (`date`) |
+
+Os valores calculados (total de gastos, positivo, pendente, % gasto, saldo restante, "3/10"...) ficam nas entidades e **não** são gravados no banco.
+
+## Como rodar
+
+### Pré-requisitos
+
+- [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), para subir o PostgreSQL. Também dá para usar um PostgreSQL instalado localmente.
+
+### Passo a passo
+
+Todos os comandos são executados em `poupe-app-back/`:
+
+```bash
+cd poupe-app-back
+
+# 1. Subir o PostgreSQL e esperar o STATUS mostrar "healthy"
+docker compose up -d --build
+docker compose ps
+
+# 2. Restaurar as ferramentas locais (dotnet-ef)
+dotnet tool restore
+
+# 3. Criar e aplicar a migration inicial (apenas na primeira vez)
+dotnet ef migrations add InitialCreate --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web --output-dir Persistence/Migrations
+dotnet ef database update --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
+
+# 4. Rodar a API
+dotnet run --project src/PoupeApp.Web --launch-profile http
+```
+
+Depois abra **http://localhost:5211/swagger**.
+
+### Configuração
+
+A connection string fica em `src/PoupeApp.Web/appsettings.json` e já aponta para o container do Docker:
+
+```
+Host=localhost;Port=5432;Database=poupe-app;Username=postgres;Password=postgres
+```
+
+> ⚠️ Essas credenciais servem **apenas para desenvolvimento**. Para outros ambientes, use *user secrets* ou variáveis de ambiente, por exemplo `ConnectionStrings__DefaultConnection=...`.
+
+| Perfil | URLs |
+|---|---|
+| `http` | http://localhost:5211 |
+| `https` | https://localhost:7105 e http://localhost:5211 |
+
+## API
+
+Com a API rodando em ambiente de desenvolvimento:
+
+| URL | Descrição |
+|---|---|
+| `/` | Redireciona para o Swagger |
+| `/swagger` | Swagger UI |
+| `/openapi/v1.json` | Documento OpenAPI |
+
+### Endpoints
+
+| Método | Rota | Descrição | Respostas |
+|---|---|---|---|
+| `GET` | `/api/categorias` | Lista as categorias em ordem alfabética | 200 |
+| `GET` | `/api/categorias/{id}` | Busca uma categoria | 200, 404 |
+| `POST` | `/api/categorias` | Cria uma categoria | 201, 400, 409 |
+
+Exemplo:
+
+```http
+POST http://localhost:5211/api/categorias
+Content-Type: application/json
+
+{ "nome": "Lazer" }
+```
+
+```json
+HTTP/1.1 201 Created
+Location: http://localhost:5211/api/Categorias/11
+
+{ "id": 11, "nome": "Lazer" }
+```
+
+O arquivo `src/PoupeApp.Web/PoupeApp.Web.http` tem requisições prontas para usar no VS Code ou no Visual Studio.
+
+## Testes
+
+Os testes **não precisam de PostgreSQL**: eles usam um banco em memória e geram o SQL do PostgreSQL sem abrir conexão.
+
+```bash
+cd poupe-app-back
+
+dotnet test PoupeApp.slnx                                        # todos os testes
+dotnet test PoupeApp.slnx -- --filter-class "*CategoriaServiceTests"   # uma classe
+dotnet test PoupeApp.slnx --coverage --coverage-output-format cobertura  # com cobertura
+```
+
+| Pasta | O que cobre |
+|---|---|
+| `tests/PoupeApp.Tests/Domain` | Cálculos do mês, das parcelas e dos lançamentos |
+| `tests/PoupeApp.Tests/Application` | Caso de uso de Categorias: validações, conflitos e 404 |
+| `tests/PoupeApp.Tests/Infra` | Valores iniciais, relacionamentos, índices e o script SQL gerado para o PostgreSQL |
+
+## Migrations
+
+As migrations ficam na **Infra** (`src/PoupeApp.Infra/Persistence/Migrations`), e a **Web** é o projeto de inicialização:
+
+```bash
+# Criar uma migration depois de alterar uma entidade ou um mapeamento
+dotnet ef migrations add NomeDaMudanca --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
+
+# Aplicar no banco
+dotnet ef database update --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
+
+# Desfazer a última migration (se ainda não foi aplicada)
+dotnet ef migrations remove --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
+
+# Gerar o script SQL
+dotnet ef migrations script --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web -o migration.sql
+```
+
+## Como contribuir
+
+### Branches
+
+| Branch | Uso |
+|---|---|
+| `main` | Versão estável |
+| `develop` | Integração do desenvolvimento. Abra os pull requests para cá |
+
+### Adicionar uma funcionalidade
+
+Siga o padrão de **Categorias**, que é a implementação de referência:
+
+1. **Domain**: use ou ajuste a entidade em `Entities/`.
+2. **Application**: crie a interface do repositório em `Common/Interfaces/`, os DTOs e o serviço em uma pasta da funcionalidade, e registre o serviço em `DependencyInjection.cs`.
+3. **Infra**: implemente o repositório em `Persistence/Repositories/`, registre-o em `DependencyInjection.cs` e ajuste o mapeamento em `Persistence/Configurations/` se precisar.
+4. **Web**: crie um controller fino, que só chama o serviço.
+5. **Testes**: adicione testes em `tests/PoupeApp.Tests/`.
+6. **Migration**: crie uma, se o modelo do banco mudou.
+
+### Regras
+
+- O Domain não depende de nenhum projeto nem pacote.
+- A Application não conhece EF Core nem Npgsql.
+- Todo mapeamento de banco fica em `Infra/Persistence/Configurations`. Propriedades calculadas novas precisam de `builder.Ignore(...)`.
+- As versões de pacotes ficam só em `Directory.Packages.props`. No `.csproj`, use `<PackageReference Include="..." />`, sem `Version`.
+- Antes de abrir um PR, rode `dotnet build PoupeApp.slnx` (deve sair sem avisos) e `dotnet test PoupeApp.slnx`.
+- Para formatar o código: `dotnet csharpier format .`
+
+## Documentação detalhada
+
+A pasta [`index-memory-workspace/`](index-memory-workspace/README.md) traz:
+
+| Documento | Conteúdo |
+|---|---|
+| [01-arquitetura.md](index-memory-workspace/01-arquitetura.md) | Camadas, dependências, árvore de pastas e modelo de dados |
+| [02-mudancas.md](index-memory-workspace/02-mudancas.md) | Histórico de tudo o que mudou no backend e por quê |
+| [03-como-rodar.md](index-memory-workspace/03-como-rodar.md) | Execução, testes, migrations e problemas comuns |
+| [04-guia-de-continuidade.md](index-memory-workspace/04-guia-de-continuidade.md) | Receita de nova funcionalidade e próximos passos |
+| [05-docker.md](index-memory-workspace/05-docker.md) | Comandos do Docker: subir, logs, psql, backup |
+
+## Status do projeto
+
+🚧 **Em desenvolvimento.**
+
+- ✅ Backend estruturado em Clean Architecture, compilando sem avisos e com 49 testes passando.
+- ✅ Swagger/OpenAPI, Docker do PostgreSQL e `dotnet-ef` configurados.
+- ⏳ A primeira migration (`InitialCreate`) ainda não foi criada.
+- ⏳ Faltam as APIs de Meses, Lançamentos, Parcelamentos e Configuração.
+- ⚠️ **Front-end:** a pasta `pupe-app-Front-end` está registrada no git como um submódulo, mas sem o arquivo `.gitmodules`. Por isso, o código do front-end **não vem junto** ao clonar este repositório. Para resolver, adicione o front-end como submódulo de verdade (`git submodule add <url> pupe-app-Front-end`) ou versione os arquivos diretamente neste repositório.
