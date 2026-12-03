@@ -12,6 +12,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Lancamento> Lancamentos => Set<Lancamento>();
     public DbSet<Parcelamento> Parcelamentos => Set<Parcelamento>();
 
+    // IUnitOfWork: salva e traduz erros do banco (unicidade, FK, CHECK...) em exceções da Application
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ErrosDoBanco.Traduzir(ex) is { } traduzida)
+        {
+            throw traduzida;
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

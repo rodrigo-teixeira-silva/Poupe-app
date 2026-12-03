@@ -23,7 +23,7 @@ Siga o mesmo padrão de **Categorias**, que é a implementação de referência.
 - **Application** não conhece EF Core nem Npgsql. Acessa dados só pelas interfaces em `Common/Interfaces`.
 - **Mapeamento de banco** (tamanho, tipo, índice, relacionamento, seed, `Ignore`) fica só em `Infra/Persistence/Configurations`, um arquivo por entidade.
 - Toda propriedade **calculada** nova em uma entidade precisa de `builder.Ignore(...)` na configuração dela. O teste `PostgresModelTests.PropriedadesCalculadas_NaoViramColunas` ajuda a pegar esquecimentos.
-- **Controllers** só fazem a ponte entre HTTP e o serviço. O tratamento de erro é global (`ApplicationExceptionHandler`).
+- **Controllers** só fazem a ponte entre HTTP e o serviço. O tratamento de erro é global (`GlobalExceptionHandler`): lance a exceção no serviço e não use `try/catch` no controller. Veja [07-tratamento-de-erros.md](07-tratamento-de-erros.md).
 
 ## Próximos passos sugeridos
 

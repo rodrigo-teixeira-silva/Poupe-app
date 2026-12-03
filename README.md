@@ -105,13 +105,16 @@ O backend segue **Clean Architecture**: as dependências sempre apontam para den
 | **Infra** | `AppDbContext`, mapeamento das tabelas (`IEntityTypeConfiguration`), valores iniciais do banco, repositórios, migrations | Application |
 | **Web** | `Program.cs`, controllers e conversão de exceções em respostas HTTP | Application, Infra |
 
-**Caminho de uma requisição:** o controller (Web) chama o serviço (Application), que valida e aplica as regras; o serviço usa o repositório (Infra), que grava no PostgreSQL. Os erros de negócio viram respostas HTTP padronizadas (`ProblemDetails`):
+**Caminho de uma requisição:** o controller (Web) chama o serviço (Application), que valida e aplica as regras; o serviço usa o repositório (Infra), que grava no PostgreSQL. A API tem **tratamento global de erros**: qualquer falha vira uma resposta `ProblemDetails` padronizada, com título em português e `traceId`:
 
-| Exceção | HTTP |
+| Origem | HTTP |
 |---|---|
-| `ValidationException` | 400 Bad Request |
-| `NotFoundException` | 404 Not Found |
-| `ConflictException` | 409 Conflict |
+| `ValidationException`, JSON malformado, `CHECK` do banco | 400 Dados inválidos |
+| `NotFoundException`, rota inexistente | 404 Não encontrado |
+| `ConflictException`, unicidade ou FK do banco | 409 Conflito |
+| Qualquer outro erro | 500, com mensagem genérica (detalhes técnicos só em Development) |
+
+Detalhes em [07-tratamento-de-erros.md](index-memory-workspace/07-tratamento-de-erros.md).
 
 ## Modelo de dados
 
@@ -248,7 +251,8 @@ dotnet test PoupeApp.slnx --coverage --coverage-output-format cobertura  # com c
 |---|---|
 | `tests/PoupeApp.Tests/Domain` | Cálculos do mês, das parcelas e dos lançamentos |
 | `tests/PoupeApp.Tests/Application` | Caso de uso de Categorias: validações, conflitos e 404 |
-| `tests/PoupeApp.Tests/Infra` | Valores iniciais, relacionamentos, índices e o script SQL gerado para o PostgreSQL |
+| `tests/PoupeApp.Tests/Infra` | Valores iniciais, relacionamentos, índices, o script SQL gerado para o PostgreSQL e a tradução de erros do banco |
+| `tests/PoupeApp.Tests/Web` | A API real em memória (`WebApplicationFactory`): tratamento global de erros |
 
 ## Migrations
 
@@ -311,12 +315,14 @@ A pasta [`index-memory-workspace/`](index-memory-workspace/README.md) traz:
 | [04-guia-de-continuidade.md](index-memory-workspace/04-guia-de-continuidade.md) | Receita de nova funcionalidade e próximos passos |
 | [05-docker.md](index-memory-workspace/05-docker.md) | Comandos do Docker: subir, logs, psql, backup |
 | [06-popular-banco.md](index-memory-workspace/06-popular-banco.md) | Scripts para popular o banco com os dados da planilha |
+| [07-tratamento-de-erros.md](index-memory-workspace/07-tratamento-de-erros.md) | Tratamento global de erros da API |
 
 ## Status do projeto
 
 🚧 **Em desenvolvimento.**
 
-- ✅ Backend estruturado em Clean Architecture, compilando sem avisos e com 49 testes passando.
+- ✅ Backend estruturado em Clean Architecture, compilando sem avisos e com 67 testes passando (unitários e de integração).
+- ✅ Tratamento global de erros com respostas `ProblemDetails` padronizadas.
 - ✅ Swagger/OpenAPI, Docker do PostgreSQL e `dotnet-ef` configurados.
 - ✅ Migration inicial `CriacaoInicial` criada (5 tabelas + dados iniciais).
 - ✅ App mobile Expo / React Native com as telas Início, Resumo, Mês, Parcelas e Ajustes.

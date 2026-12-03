@@ -1,6 +1,6 @@
 using PoupeApp.Application;
 using PoupeApp.Infra;
-using PoupeApp.Web.Middleware;
+using PoupeApp.Web.ErrorHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,12 +11,12 @@ builder.Services.AddInfra(builder.Configuration);
 // Web
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
+builder.Services.AddTratamentoDeErros();
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+// Tratamento global de erros: primeiro do pipeline
+app.UseTratamentoDeErros();
 
 if (app.Environment.IsDevelopment())
 {
@@ -37,3 +37,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Torna a classe Program visível aos testes de integração (WebApplicationFactory)
+public partial class Program;

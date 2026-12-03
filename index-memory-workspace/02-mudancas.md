@@ -210,6 +210,23 @@ Também foi criado na raiz um `.gitattributes`, que força fim de linha LF nos `
 - com a senha errada, os dois scripts falham com código de erro;
 - a API lê os dados carregados sem erros.
 
+## Etapa 10: tratamento global de erros
+
+Antes, só as 3 exceções de negócio viravam 400/404/409. Qualquer outro erro, inclusive os do banco, caía na resposta padrão do ASP.NET: um 500 em inglês, e rotas inexistentes voltavam sem corpo. Agora toda falha vira um `ProblemDetails` padronizado (detalhes em [07-tratamento-de-erros.md](07-tratamento-de-erros.md)).
+
+| Camada | Mudança |
+|---|---|
+| Application | As exceções `ValidationException`, `NotFoundException` e `ConflictException` aceitam a exceção original (`innerException`) |
+| Infra | Novo `ErrosDoBanco`: traduz erros do PostgreSQL (unicidade, FK, CHECK, NOT NULL, tamanho, concorrência) em exceções da Application. `AppDbContext.SaveChangesAsync` passou a usá-lo |
+| Web | `Middleware/ApplicationExceptionHandler.cs` foi substituído por `ErrorHandling/GlobalExceptionHandler.cs`, que trata **todas** as exceções. Novo `ErrorHandling/TratamentoDeErros.cs` com `AddTratamentoDeErros()` e `UseTratamentoDeErros()`, que configuram títulos em português, `instance` e `UseStatusCodePages` |
+| Web | `Program.cs` termina com `public partial class Program;`, para os testes de integração |
+| Testes | `Microsoft.AspNetCore.Mvc.Testing` 10.0.15; o projeto de testes passa a referenciar a Web; nova `ApiFactory` e 18 testes novos (67 no total) |
+
+**Verificado:**
+- build com 0 avisos e 0 erros, e 67 de 67 testes;
+- no PostgreSQL real, pelo `AppDbContext`: categoria duplicada e exclusão de categoria com lançamentos viraram `ConflictException`; mês 13, parcelamento com 0 parcelas e descrição longa demais viraram `ValidationException`; nada foi gravado;
+- um teste encontrou e corrigiu um caso: um cliente que envia `Accept: text/html` recebia JSON sem o título, o `traceId` e o `instance`.
+
 ## Pontos que ficaram como estavam
 
 - O código do front-end não foi alterado, exceto pela correção do `seed.ts`. O app continua salvando os dados no aparelho, sem usar a API.

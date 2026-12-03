@@ -10,6 +10,7 @@ Documentação da estrutura do projeto e das mudanças feitas no backend. Comece
 | [04-guia-de-continuidade.md](04-guia-de-continuidade.md) | Receita para criar uma nova funcionalidade nas 4 camadas e lista de próximos passos |
 | [05-docker.md](05-docker.md) | Comandos do Docker para o PostgreSQL: subir, parar, logs, psql, backup e problemas comuns |
 | [06-popular-banco.md](06-popular-banco.md) | Scripts e comandos para popular o banco de desenvolvimento com os dados da planilha |
+| [07-tratamento-de-erros.md](07-tratamento-de-erros.md) | Tratamento global de erros: formato das respostas, mapa de exceções, erros do banco, log e como usar |
 
 ## Visão geral do repositório
 
@@ -23,7 +24,8 @@ Poupe-app/
 ## Estado atual (02/12/2026)
 
 - O backend compila sem erros nem avisos: `dotnet build PoupeApp.slnx`.
-- Os 49 testes automatizados passam: `dotnet test PoupeApp.slnx` (xUnit v3).
+- Os 67 testes automatizados passam: `dotnet test PoupeApp.slnx` (xUnit v3), incluindo testes de integração da API.
+- A API tem tratamento global de erros: toda falha vira um `ProblemDetails` padronizado em português.
 - Os pacotes estão com versões fixas em `Directory.Packages.props`, sem vulnerabilidades nem pacotes obsoletos.
 - A API sobe e responde com Swagger em `http://localhost:5211/swagger`.
 - O `dotnet ef` está instalado como ferramenta local. A migration inicial **`CriacaoInicial`** já existe e está em sincronia com o modelo; basta aplicá-la com `dotnet ef database update`.

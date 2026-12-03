@@ -66,7 +66,7 @@ poupe-app-back/
 │   │   └── DependencyInjection.cs services.AddInfra(configuration)
 │   └── PoupeApp.Web/
 │       ├── Controllers/           CategoriasController  →  /api/categorias
-│       ├── Middleware/            ApplicationExceptionHandler (exceção → HTTP)
+│       ├── ErrorHandling/         Tratamento global de erros (GlobalExceptionHandler, TratamentoDeErros)
 │       ├── Properties/            launchSettings.json (http :5211, https :7105)
 │       ├── Program.cs
 │       ├── appsettings*.json      Connection string "DefaultConnection"
@@ -75,7 +75,8 @@ poupe-app-back/
     └── PoupeApp.Tests/
         ├── Domain/                Cálculos das entidades
         ├── Application/           CategoriaService (validações, conflitos, 404)
-        └── Infra/                 Seeds, relacionamentos e SQL gerado para o PostgreSQL
+        ├── Infra/                 Seeds, relacionamentos, SQL gerado e tradução de erros do banco
+        └── Web/                   API em memória (WebApplicationFactory): tratamento global de erros
 ```
 
 ## Como uma requisição percorre as camadas
@@ -85,14 +86,15 @@ poupe-app-back/
 1. **Web**: `CategoriasController.Criar` recebe o JSON e chama `ICategoriaService.CriarAsync`.
 2. **Application**: `CategoriaService` valida o nome (obrigatório, até 100 caracteres, sem repetir), cria a entidade `Categoria` e chama `ICategoriaRepository.Adicionar` e `IUnitOfWork.SaveChangesAsync`.
 3. **Infra**: `CategoriaRepository` e `AppDbContext` gravam no PostgreSQL.
-4. **Web**: devolve `201 Created` com o `CategoriaDto`. Se o serviço lançar uma exceção de negócio, o `ApplicationExceptionHandler` a converte em uma resposta `ProblemDetails`:
+4. **Web**: devolve `201 Created` com o `CategoriaDto`. Se qualquer camada lançar uma exceção, o tratamento global (`GlobalExceptionHandler`) a converte em uma resposta `ProblemDetails`. Os detalhes estão em [07-tratamento-de-erros.md](07-tratamento-de-erros.md):
 
 | Exceção (Application) | HTTP |
 |---|---|
 | `ValidationException` | 400 Bad Request |
 | `NotFoundException` | 404 Not Found |
 | `ConflictException` | 409 Conflict |
-| qualquer outra | 500 (tratamento padrão) |
+| erro do PostgreSQL (unicidade, FK, CHECK...) | traduzido na Infra para 409/400 |
+| qualquer outra | 500, com mensagem genérica (sem detalhes técnicos em produção) |
 
 ## Modelo de dados
 
