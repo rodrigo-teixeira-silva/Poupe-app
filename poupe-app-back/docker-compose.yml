@@ -2,6 +2,7 @@
 # Subir:   docker compose up -d --build
 # Parar:   docker compose down        (os dados ficam no volume poupe-pgdata)
 # Zerar:   docker compose down -v     (apaga também os dados)
+# Ver as tabelas: docker exec -it poupe-postgres psql -U postgres -d poupe-app -c '\dt'
 services:
   postgres:
     build: ./docker/postgres
