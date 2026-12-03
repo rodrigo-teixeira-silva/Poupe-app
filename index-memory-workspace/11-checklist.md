@@ -9,7 +9,7 @@ Legenda: ✅ pronto e verificado · ⚠️ pronto, com ressalva · ⬜ falta faz
 ## Prioridade alta (o que fazer primeiro)
 
 - [ ] **App fixo no ano de 2026.** A constante `ANO = 2026` (`src/utils.ts`) e os títulos "de 2026" (telas Início, Mês e Resumo) estão no código. Em **janeiro de 2027** o app continuará mostrando 2026. A API já aceita qualquer ano (`?ano=`); falta o app permitir trocar o ano (seletor nas telas Resumo e Mês) e usar o ano atual como padrão.
-- [ ] **Abrir o PR `develop` → `main`** e conferir se o CI passa no GitHub. Ele só rodou localmente antes do primeiro push ([09-ci.md](09-ci.md)).
+- [ ] **Abrir o PR `develop` → `main`**. O CI já passou no GitHub no push da `develop` ([execução 47198064313](https://github.com/rodrigo-teixeira-silva/Poupe-app/actions/runs/47198064313)).
 - [ ] **Proteger a `main` no GitHub**, exigindo os dois checks do CI antes do merge. Precisa ser feito por quem administra o repositório ([09-ci.md](09-ci.md)).
 - [ ] **Testar o app num celular ou emulador.** Até agora o código do app foi verificado por checagem de tipos, bundle Android e pela camada de API rodando contra a API real, mas as telas não foram abertas num aparelho.
 - [ ] **Recriar os dados de desenvolvimento para você:** a migration `MultiUsuario` apagou os dados antigos. Crie sua conta e rode `popular-banco` com o seu e-mail. No banco de desenvolvimento ficaram dois usuários de teste, `ana@poupe.dev` (com a planilha) e `bruno@poupe.dev` (vazio), ambos com a senha `Senha123`. Apague-os se não for usar ([06-popular-banco.md](06-popular-banco.md)).
@@ -93,7 +93,7 @@ Legenda: ✅ pronto e verificado · ⚠️ pronto, com ressalva · ⬜ falta faz
 ## CI/CD e operação
 
 - ✅ GitHub Actions: build e testes do backend (avisos como erros) e checagem de tipos e versões do front em cada PR ([09-ci.md](09-ci.md))
-- ⬜ CI verificado rodando no GitHub (primeiro push deste workflow)
+- ✅ CI verificado no GitHub: os dois jobs passaram no primeiro push (commit `51648e3`)
 - ⬜ Proteção da `main` (ver Prioridade alta)
 - ⬜ **Dockerfile da API** (hoje só existe o do PostgreSQL)
 - ⬜ **Deploy** da API e do banco num servidor ou nuvem, com HTTPS
