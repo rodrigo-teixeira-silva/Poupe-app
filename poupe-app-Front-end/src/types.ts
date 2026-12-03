@@ -14,6 +14,11 @@ export interface Item {
 }
 
 export interface MonthData {
+  /**
+   * Renda base deste mês. Sem valor, o mês usa a renda base da configuração.
+   * Fica gravada quando a renda base muda, para não alterar meses que já passaram.
+   */
+  rendaBase?: number;
   rendaExtra: number;
   valoresAParte: number;
   items: Item[];

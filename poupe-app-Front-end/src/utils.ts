@@ -68,13 +68,45 @@ export function valorToInput(v?: number): string {
   return v ? String(v).replace(".", ",") : "";
 }
 
+/** Ano que o app controla (os meses 1–12 do estado são deste ano). */
+export const ANO = 2026;
+
+// Renda base efetiva do mês: a própria do mês, se gravada; senão a da configuração
+export function rendaBaseDoMes(m: MonthData | undefined, config: Config): number {
+  return m?.rendaBase ?? config.rendaBase;
+}
+
+// Meses de ANO que já terminaram na data informada (0 a 12)
+export function mesesPassados(hoje: Date = new Date()): number {
+  if (hoje.getFullYear() > ANO) return 12;
+  if (hoje.getFullYear() < ANO) return 0;
+  return hoje.getMonth(); // getMonth() é 0-based: em dezembro, 11 meses já passaram
+}
+
+// Antes de mudar a renda base da configuração, grava a renda antiga nos meses que
+// já passaram e ainda não têm renda própria. Assim o histórico não muda
+// (mesma regra do backend, onde cada MesReferencia guarda a sua RendaBase).
+export function congelarMesesPassados(
+  months: Record<number, MonthData>,
+  rendaAntiga: number,
+  hoje: Date = new Date(),
+): Record<number, MonthData> {
+  const passados = mesesPassados(hoje);
+  const result = { ...months };
+  for (let n = 1; n <= passados; n++) {
+    const m = result[n];
+    if (m && m.rendaBase === undefined) result[n] = { ...m, rendaBase: rendaAntiga };
+  }
+  return result;
+}
+
 // Equivalentes às fórmulas das abas mensais
 export function monthStats(
   m: MonthData | undefined,
   config: Config,
 ): MonthStats {
   const items = m?.items ?? [];
-  const renda = config.rendaBase + (m?.rendaExtra ?? 0);
+  const renda = rendaBaseDoMes(m, config) + (m?.rendaExtra ?? 0);
   const gastos = items.reduce((s, i) => s + i.valor, 0);
   const pendente = items
     .filter((i) => i.status === "Pendente")

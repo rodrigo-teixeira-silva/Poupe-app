@@ -3,7 +3,7 @@ import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
 import { C, R, num } from '../theme';
-import { MESES, MESES_CURTO, fmt, pct, monthStats, categoryTotals } from '../utils';
+import { MESES, MESES_CURTO, fmt, pct, monthStats, categoryTotals, rendaBaseDoMes } from '../utils';
 import Meter from '../components/Meter';
 import ItemModal from '../components/ItemModal';
 import MonthModal from '../components/MonthModal';
@@ -171,6 +171,7 @@ export default function MesScreen({ month, setMonth }: Props) {
         visible={monthModal}
         title={`Renda de ${MESES[month - 1]}`}
         month={m}
+        rendaBase={rendaBaseDoMes(m, config)}
         onClose={() => setMonthModal(false)}
         onSave={(patch) => {
           dispatch({ type: 'setMonth', month, patch });

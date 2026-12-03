@@ -52,6 +52,9 @@ export default function ConfigScreen() {
           onEndEditing={() => salvar({ rendaBase: parseValor(renda) })}
           keyboardType="decimal-pad"
         />
+        <Text style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>
+          Vale para o mês atual e os próximos. Os meses que já passaram mantêm a renda que tinham.
+        </Text>
         <Text style={[s.label, { marginTop: 16 }]}>Alertar quando os gastos passarem de (% da renda)</Text>
         <TextInput
           style={inputStyle}

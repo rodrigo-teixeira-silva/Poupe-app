@@ -170,7 +170,24 @@ Uma revisão completa do commit `81cf3ab` encontrou e corrigiu:
 
 **Verificado:** `npm ci` limpo, `expo install --check` sem pendências, `npm run typecheck` sem erros e `expo export --platform android` gerando o bundle sem erros.
 
-**Diferença de regra entre front e back (não é bug, mas precisa ser decidida ao integrar):** no app, a renda de cada mês usa a `rendaBase` atual da configuração. Se ela muda, todos os meses passados mudam junto. No backend, cada `MesReferencia` guarda a própria `RendaBase`, justamente para não alterar o histórico.
+## Etapa 8: renda base por mês no app (mesma regra do backend)
+
+**Antes:** o app calculava todos os meses com a renda base atual dos Ajustes. Mudar a renda alterava também os meses que já tinham passado, inclusive o positivo e o % gasto do histórico.
+
+**Agora:** a regra é a mesma do backend, em que cada `MesReferencia` guarda a sua `RendaBase`.
+
+| Arquivo | Mudança |
+|---|---|
+| `src/types.ts` | `MonthData.rendaBase?` (opcional): a renda base própria do mês. Sem valor, o mês segue a configuração |
+| `src/utils.ts` | `ANO = 2026`; `rendaBaseDoMes()` (a do mês ou a da configuração); `mesesPassados()`; `congelarMesesPassados()`; `monthStats` passou a usar a renda do mês |
+| `src/store.tsx` | Ao mudar a renda base em Ajustes, os meses que **já passaram** e ainda não tinham renda própria recebem a renda **antiga**. O mês atual e os próximos seguem a nova |
+| `src/components/MonthModal.tsx` | Novo campo "Renda base do mês", para corrigir um mês específico. Só grava se o valor for alterado; abrir o modal de um mês futuro para mudar a renda extra não "prende" a renda dele |
+| `src/screens/MesScreen.tsx` | Passa a renda efetiva do mês para o modal |
+| `src/screens/ConfigScreen.tsx` | Texto de ajuda: "Vale para o mês atual e os próximos. Os meses que já passaram mantêm a renda que tinham." |
+
+**Compatibilidade:** os dados já salvos no aparelho continuam funcionando. Como os meses antigos não têm `rendaBase`, eles seguem a configuração, exatamente como antes, até a próxima mudança de renda. O "restaurar dados da planilha" também segue funcionando.
+
+**Verificado:** 13 cenários testados contra o `utils.ts` real (compilado com o TypeScript do projeto): meses passados ficam com a renda antiga, dezembro segue a nova, um mês com renda própria não é sobrescrito, uma segunda mudança de renda não altera os meses já fixados, e as viradas de ano (2025 e 2027) se comportam como esperado. Além disso, `npm run typecheck` passa sem erros e o bundle Android é gerado sem erros.
 
 ## Pontos que ficaram como estavam
 

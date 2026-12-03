@@ -3,6 +3,7 @@ import type { Dispatch, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SEED } from './data/seed';
 import type { Action, AppState } from './types';
+import { congelarMesesPassados } from './utils';
 
 const KEY = '@compromissos2026:v1';
 
@@ -22,8 +23,15 @@ function reducer(state: AppState, a: Action): AppState {
       return a.state;
     case 'reset':
       return clone(SEED);
-    case 'setConfig':
-      return { ...state, config: { ...state.config, ...a.patch } };
+    case 'setConfig': {
+      const mudouRenda = a.patch.rendaBase !== undefined && a.patch.rendaBase !== state.config.rendaBase;
+      return {
+        ...state,
+        // Meses que já passaram guardam a renda antiga; o atual e os próximos seguem a nova
+        months: mudouRenda ? congelarMesesPassados(state.months, state.config.rendaBase) : state.months,
+        config: { ...state.config, ...a.patch },
+      };
+    }
     case 'setMonth':
       return { ...state, months: { ...state.months, [a.month]: { ...state.months[a.month], ...a.patch } } };
     case 'saveItem': {
