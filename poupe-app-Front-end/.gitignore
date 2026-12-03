@@ -1,0 +1,43 @@
+# Dependências (recriadas com `npm install`)
+node_modules/
+
+# Expo / Metro
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+
+# Builds nativos gerados (expo prebuild)
+/ios
+/android
+
+# Credenciais e certificados de assinatura
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# Variáveis de ambiente locais
+.env*.local
+
+# Logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# IDEs, ferramentas locais e sistema operacional
+.idea/
+.vscode/
+.deep-copilot/
+.DS_Store
+Thumbs.db
+
+# TypeScript
+*.tsbuildinfo
+
+# Arquivos de merge
+*.orig.*

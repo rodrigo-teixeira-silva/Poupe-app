@@ -39,13 +39,10 @@ docker compose ps
 # 3. Restaurar as ferramentas do .NET (dotnet-ef)
 dotnet tool restore
 
-# 4. Criar a primeira migration (só na primeira vez)
-dotnet ef migrations add InitialCreate --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web --output-dir Persistence/Migrations
-
-# 5. Aplicar a migration (cria as tabelas, a configuração inicial e as 10 categorias)
+# 4. Aplicar a migration CriacaoInicial (cria as tabelas, a configuração inicial e as 10 categorias)
 dotnet ef database update --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
 
-# 6. Rodar a API
+# 5. Rodar a API
 dotnet run --project src/PoupeApp.Web --launch-profile http
 ```
 
@@ -123,5 +120,5 @@ No PowerShell, o `<` não funciona; use `Get-Content backup.sql | docker exec -i
 | `Bind for 0.0.0.0:5432 failed: port is already allocated` | Outro PostgreSQL já usa a porta 5432. Pare o outro serviço ou troque para `"5433:5432"` no `docker-compose.yml` e use `Port=5433` na connection string |
 | A API dá `password authentication failed` depois de trocar a senha | As variáveis `POSTGRES_*` só valem na **primeira** criação do volume. Rode `docker compose down -v` e depois `docker compose up -d` (isso apaga os dados) |
 | A API dá `Failed to connect to 127.0.0.1:5432` | O container não está rodando ou ainda não está saudável. Confira com `docker compose ps` |
-| A API dá `relation "Categorias" does not exist` | A migration não foi aplicada. Rode o passo 5 de "Do zero até a API funcionando" |
+| A API dá `relation "Categorias" does not exist` | A migration não foi aplicada. Rode o passo 4 de "Do zero até a API funcionando" |
 | O STATUS fica em `starting` por muito tempo | Veja o motivo com `docker compose logs postgres` |

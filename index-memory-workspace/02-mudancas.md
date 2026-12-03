@@ -134,6 +134,28 @@ Depois da limpeza, foi feito um build do zero (`dotnet tool restore`, `restore`,
 
 **Verificado depois da mudança:** restore e build do zero com 0 avisos e 0 erros; 49 de 49 testes aprovados; cobertura gerada com `--coverage`; a API sobe com o Swagger 11 (`/swagger` e `/openapi/v1.json` respondem 200); `dotnet list package --vulnerable` e `--deprecated` não apontam nada.
 
+## Etapa 6: front-end e migration do outro dev, e correções
+
+O PR #1 (`develop` → `main`) foi mesclado, e o commit `81cf3ab Update front end` trouxe:
+
+- a **migration `CriacaoInicial`** (`src/PoupeApp.Infra/Persistence/Migrations`), que cria as 5 tabelas e insere os dados iniciais. Ela foi conferida com `dotnet ef migrations has-pending-model-changes`, que confirmou que não há diferença em relação ao modelo;
+- o **app mobile** em `poupe-app-Front-end` (Expo 54, React Native 0.81, TypeScript), no lugar do submódulo quebrado `pupe-app-Front-end`, que foi removido;
+- um comentário no `docker-compose.yml` com o comando para listar as tabelas.
+
+**Problemas corrigidos depois do merge:**
+
+| Problema | Correção |
+|---|---|
+| `node_modules` versionado: 22.173 arquivos, que deixavam o repositório pesado e as operações do git lentas | Removido do git com `git rm --cached` (os arquivos continuam no disco); agora é recriado com `npm ci` |
+| `.expo/` (cache), `.idea/` (IDE) e `.deep-copilot/` (logs de sessão de uma ferramenta de IA) versionados | Removidos do git da mesma forma |
+| O front-end não tinha `.gitignore` | Criado `poupe-app-Front-end/.gitignore` no padrão do Expo (dependências, caches, builds nativos, credenciais de assinatura, `.env` locais, IDEs) |
+| `npm run typecheck` falhava com 2 erros: os meses 11 e 12 do `src/data/seed.ts` usavam a chave antiga `caju` em vez de `valoresAParte` | Chaves renomeadas. Na prática, isso deixava os "valores à parte" de novembro e dezembro vazios e fazia o total do ano na tela Resumo virar `NaN` |
+| A documentação dizia que não havia migration e descrevia o front-end como submódulo quebrado | README e `index-memory-workspace` atualizados |
+
+> Os arquivos removidos do versionamento **continuam no histórico do git** (commit `81cf3ab`). Isso não atrapalha o uso normal, mas o repositório continua grande para quem clona. Limpar o histórico exige reescrevê-lo (`git filter-repo`) e forçar o push, o que afeta todos os colaboradores. Por isso, isso não foi feito.
+
+**Verificado:** backend com 0 avisos, 0 erros e 49 de 49 testes; front-end com `npm ci` limpo (629 pacotes, a partir de uma cópia só com os arquivos versionados) e `npm run typecheck` sem erros.
+
 ## Pontos que ficaram como estavam
 
-- O front-end (`pupe-app-Front-end`) não foi alterado.
+- O código do front-end não foi alterado, exceto pela correção do `seed.ts`. O app continua salvando os dados no aparelho, sem usar a API.

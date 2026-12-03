@@ -2,6 +2,8 @@
 
 Aplicação de **controle financeiro pessoal**. Ela registra a renda e os gastos de cada mês, organiza os lançamentos por categoria, acompanha compras parceladas e mostra quanto sobra no mês.
 
+O projeto tem duas partes: uma **API .NET 10** com PostgreSQL (`poupe-app-back`) e um **app mobile Expo / React Native** (`poupe-app-Front-end`).
+
 O modelo de dados veio de uma planilha de controle mensal: cada aba de mês ("Janeiro 26", "Novembro 26"...) virou um **mês de referência**, cada linha virou um **lançamento**, e a aba "Parcelas" virou **parcelamentos**.
 
 ---
@@ -46,6 +48,15 @@ O modelo de dados veio de uma planilha de controle mensal: cada aba de mês ("Ja
 | Testes | xUnit v3 sobre Microsoft.Testing.Platform, EF Core InMemory |
 | Ferramentas | `dotnet-ef` (migrations), CSharpier (formatação), Docker |
 
+**Front-end** (`poupe-app-Front-end`)
+
+| | |
+|---|---|
+| Plataforma | Expo 54, React Native 0.81, React 19 |
+| Linguagem | TypeScript 5.9 (`strict`) |
+| Dados | AsyncStorage (salvos no próprio aparelho; ainda não usa a API) |
+| Telas | Início, Resumo, Mês, Parcelas, Ajustes |
+
 ## Estrutura do repositório
 
 ```
@@ -63,11 +74,17 @@ Poupe-app/
 │   ├── src/
 │   │   ├── PoupeApp.Domain/        entidades e regras de negócio
 │   │   ├── PoupeApp.Application/   casos de uso, DTOs, interfaces
-│   │   ├── PoupeApp.Infra/         EF Core, PostgreSQL, repositórios, migrations
+│   │   ├── PoupeApp.Infra/         EF Core, PostgreSQL, repositórios, migrations (CriacaoInicial)
 │   │   └── PoupeApp.Web/           API: controllers, Program.cs, configuração
 │   └── tests/
 │       └── PoupeApp.Tests/         testes de Domain, Application e Infra
-└── pupe-app-Front-end/        front-end (ver "Status do projeto")
+└── poupe-app-Front-end/       app Expo / React Native (TypeScript)
+    ├── App.tsx                ponto de entrada
+    ├── src/screens/           telas (Home, Mes, Parcelas, Resumo, Config)
+    ├── src/components/        componentes (modais, Sheet, Meter)
+    ├── src/data/seed.ts       dados iniciais vindos da planilha
+    ├── src/store.tsx          estado do app + AsyncStorage
+    └── src/utils.ts           fórmulas da planilha
 ```
 
 ## Arquitetura do backend
@@ -136,8 +153,7 @@ docker compose ps
 # 2. Restaurar as ferramentas locais (dotnet-ef)
 dotnet tool restore
 
-# 3. Criar e aplicar a migration inicial (apenas na primeira vez)
-dotnet ef migrations add InitialCreate --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web --output-dir Persistence/Migrations
+# 3. Aplicar as migrations (cria as tabelas, a configuração inicial e as 10 categorias)
 dotnet ef database update --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
 
 # 4. Rodar a API
@@ -145,6 +161,20 @@ dotnet run --project src/PoupeApp.Web --launch-profile http
 ```
 
 Depois abra **http://localhost:5211/swagger**.
+
+### Front-end (app mobile)
+
+Pré-requisitos: [Node.js](https://nodejs.org/) LTS e o app **Expo Go** no celular (ou um emulador Android/iOS).
+
+```bash
+cd poupe-app-Front-end
+
+npm ci              # instala as dependências exatas do package-lock.json
+npx expo start      # leia o QR code com o Expo Go, ou tecle "a" (Android) / "i" (iOS)
+npm run typecheck   # checagem de tipos do TypeScript
+```
+
+> A pasta `node_modules` **não é versionada**. Ela é criada pelo `npm ci` em cada máquina.
 
 ### Configuração
 
@@ -220,6 +250,8 @@ dotnet test PoupeApp.slnx --coverage --coverage-output-format cobertura  # com c
 As migrations ficam na **Infra** (`src/PoupeApp.Infra/Persistence/Migrations`), e a **Web** é o projeto de inicialização:
 
 ```bash
+# A migration inicial (CriacaoInicial) já existe; para aplicá-la, basta o "database update" abaixo
+
 # Criar uma migration depois de alterar uma entidade ou um mapeamento
 dotnet ef migrations add NomeDaMudanca --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
 
@@ -280,6 +312,7 @@ A pasta [`index-memory-workspace/`](index-memory-workspace/README.md) traz:
 
 - ✅ Backend estruturado em Clean Architecture, compilando sem avisos e com 49 testes passando.
 - ✅ Swagger/OpenAPI, Docker do PostgreSQL e `dotnet-ef` configurados.
-- ⏳ A primeira migration (`InitialCreate`) ainda não foi criada.
+- ✅ Migration inicial `CriacaoInicial` criada (5 tabelas + dados iniciais).
+- ✅ App mobile Expo / React Native com as telas Início, Resumo, Mês, Parcelas e Ajustes.
 - ⏳ Faltam as APIs de Meses, Lançamentos, Parcelamentos e Configuração.
-- ⚠️ **Front-end:** a pasta `pupe-app-Front-end` está registrada no git como um submódulo, mas sem o arquivo `.gitmodules`. Por isso, o código do front-end **não vem junto** ao clonar este repositório. Para resolver, adicione o front-end como submódulo de verdade (`git submodule add <url> pupe-app-Front-end`) ou versione os arquivos diretamente neste repositório.
+- ⏳ O app ainda guarda os dados no aparelho (AsyncStorage). Falta conectá-lo à API, o que exige configurar CORS e criar os endpoints restantes.

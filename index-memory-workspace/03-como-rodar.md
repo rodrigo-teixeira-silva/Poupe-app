@@ -56,10 +56,7 @@ Os testes **não precisam** de PostgreSQL: usam um banco em memória e geram o S
 As migrations ficam na **Infra**, e a **Web** é o projeto de inicialização, onde estão a configuração e a connection string. Por isso todo comando usa `--project` e `--startup-project`:
 
 ```bash
-# Criar a primeira migration (ainda não existe nenhuma)
-dotnet ef migrations add InitialCreate --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web --output-dir Persistence/Migrations
-
-# Aplicar no banco (cria as tabelas e os seeds: Configuração + 10 categorias)
+# Aplicar no banco (a migration CriacaoInicial já existe: cria as tabelas e os seeds, Configuração + 10 categorias)
 dotnet ef database update --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
 
 # Desfazer a última migration ainda não aplicada
@@ -67,9 +64,12 @@ dotnet ef migrations remove --project src/PoupeApp.Infra --startup-project src/P
 
 # Gerar o script SQL (para revisar ou rodar manualmente)
 dotnet ef migrations script --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web -o migration.sql
+
+# Criar uma nova migration depois de alterar o modelo
+dotnet ef migrations add NomeDescritivo --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
 ```
 
-Use `--output-dir Persistence/Migrations` **só na primeira** migration. Depois disso, o EF passa a usar a mesma pasta automaticamente.
+A pasta `Persistence/Migrations` já existe, então o EF grava as novas migrations nela automaticamente, sem precisar de `--output-dir`.
 
 Fluxo de trabalho: altere uma entidade (Domain) ou o mapeamento dela (Infra/Configurations), rode `migrations add NomeDescritivo`, revise o arquivo gerado e rode `database update`.
 

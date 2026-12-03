@@ -1094,7 +1094,7 @@ export const SEED: AppState = {
     },
     "11": {
       "rendaExtra": 940.0,
-      "caju": 427.0,
+      "valoresAParte": 427.0,
       "items": [
         {
           "id": "11-1",
@@ -1212,7 +1212,7 @@ export const SEED: AppState = {
     },
     "12": {
       "rendaExtra": 940.0,
-      "caju": 525.0,
+      "valoresAParte": 525.0,
       "items": [
         {
           "id": "12-1",

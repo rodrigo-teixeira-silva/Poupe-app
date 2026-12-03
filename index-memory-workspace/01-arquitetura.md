@@ -61,7 +61,7 @@ poupe-app-back/
 │   │   │   ├── AppDbContext.cs    DbContext (também é o IUnitOfWork)
 │   │   │   ├── Configurations/    Um IEntityTypeConfiguration<T> por entidade (+ seeds)
 │   │   │   ├── Repositories/      CategoriaRepository
-│   │   │   └── Migrations/        (criada pelo primeiro `dotnet ef migrations add`)
+│   │   │   └── Migrations/        CriacaoInicial + AppDbContextModelSnapshot
 │   │   └── DependencyInjection.cs services.AddInfra(configuration)
 │   └── PoupeApp.Web/
 │       ├── Controllers/           CategoriasController  →  /api/categorias

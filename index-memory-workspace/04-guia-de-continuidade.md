@@ -29,7 +29,7 @@ Siga o mesmo padrão de **Categorias**, que é a implementação de referência.
 
 **Para começar a usar o banco**
 1. Subir o PostgreSQL (`docker compose up -d --build`, que usa `docker/postgres/Dockerfile`, ou uma instalação local).
-2. Criar e aplicar a primeira migration: `InitialCreate` (comandos em [03-como-rodar.md](03-como-rodar.md)).
+2. Aplicar a migration `CriacaoInicial`, que já existe: `dotnet ef database update ...` (comandos em [03-como-rodar.md](03-como-rodar.md)).
 3. Testar `GET /api/categorias`, que deve devolver as 10 categorias do seed.
 
 **Funcionalidades que faltam (o modelo já existe)**
@@ -40,7 +40,6 @@ Siga o mesmo padrão de **Categorias**, que é a implementação de referência.
 - **Categorias**: completar com editar e excluir. Ao excluir, tratar a FK `Restrict`: uma categoria com lançamentos não pode ser apagada, o que deveria virar um 409.
 
 **Melhorias técnicas**
-- Configurar CORS no `Program.cs` para o front-end (`pupe-app-Front-end`) poder chamar a API.
+- **Conectar o app à API:** hoje o `poupe-app-Front-end` guarda tudo no aparelho (AsyncStorage, `src/store.tsx`). Para usar o backend, é preciso configurar CORS no `Program.cs`, criar os endpoints que faltam e trocar o `store` por chamadas HTTP. As fórmulas de `src/utils.ts` já existem no Domain (`MesReferencia`, `Parcelamento`).
 - Tirar a senha do `appsettings.json` e passar a usar *user secrets* ou variáveis de ambiente.
 - Testes de integração da API com `WebApplicationFactory` (e, se quiser, Testcontainers para um PostgreSQL real).
-- Commitar a reorganização em um branch e abrir um PR (as mudanças ainda não foram commitadas).
