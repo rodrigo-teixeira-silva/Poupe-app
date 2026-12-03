@@ -1,0 +1,6 @@
+[2026-11-27T20:02:22.815Z] [INIT] Deep Copilot debug log started. file=/home/rodrigo/Documentos/Projetos/poup-app/.deep-copilot/logs/session-2026-11-27T20-02-22-814Z.log
+[2026-11-27T20:02:22.815Z] [ACTIVATE] {"version":"0.43.1"}
+[2026-11-27T20:02:22.815Z] [PROVIDERS_LOADED] {"count":4,"ids":["anthropic","custom","deepseek","openai"]}
+[2026-11-27T20:02:22.815Z] [TERMINAL_MONITOR_STARTED] {}
+[2026-11-27T20:02:22.816Z] [STATUSBAR_REGISTERED] {"id":"deepseekAgent.statusBar"}
+[2026-11-27T20:02:22.817Z] [INLINE_COMPLETION_REGISTERED]

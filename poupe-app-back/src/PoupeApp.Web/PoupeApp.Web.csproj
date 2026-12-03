@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Camada Web (API): controllers, Program.cs e configuração. É o projeto de inicialização. -->
+  <PropertyGroup>
+    <RootNamespace>PoupeApp.Web</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <!-- Necessário para o `dotnet ef` usar este projeto como startup project -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PoupeApp.Application\PoupeApp.Application.csproj" />
+    <ProjectReference Include="..\PoupeApp.Infra\PoupeApp.Infra.csproj" />
+  </ItemGroup>
+
+</Project>

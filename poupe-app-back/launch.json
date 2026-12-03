@@ -3,10 +3,10 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "PoupeApi (https)",
+      "name": "PoupeApp.Web (https)",
       "type": "dotnet",
       "request": "launch",
-      "projectPath": "${workspaceFolder}/src/PoupeApi.Api/PoupeApi.Api.csproj",
+      "projectPath": "${workspaceFolder}/src/PoupeApp.Web/PoupeApp.Web.csproj",
       "launchConfigurationId": "TargetFramework=;https"
     }
   ]

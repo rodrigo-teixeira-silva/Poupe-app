@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Camada de domínio: entidades e regras de negócio. Não depende de nenhum outro projeto nem de frameworks. -->
+  <PropertyGroup>
+    <RootNamespace>PoupeApp.Domain</RootNamespace>
+  </PropertyGroup>
+
+</Project>

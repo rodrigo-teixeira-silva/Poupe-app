@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PoupeApp.Domain/PoupeApp.Domain.csproj" />
+    <Project Path="src/PoupeApp.Application/PoupeApp.Application.csproj" />
+    <Project Path="src/PoupeApp.Infra/PoupeApp.Infra.csproj" />
+    <Project Path="src/PoupeApp.Web/PoupeApp.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PoupeApp.Tests/PoupeApp.Tests.csproj" />
+  </Folder>
+</Solution>
