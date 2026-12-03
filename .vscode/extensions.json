@@ -1,0 +1,7 @@
+{
+  // Extensões recomendadas: o VS Code sugere instalá-las ao abrir o repositório
+  "recommendations": [
+    "streetsidesoftware.code-spell-checker",
+    "streetsidesoftware.code-spell-checker-portuguese-brazilian"
+  ]
+}

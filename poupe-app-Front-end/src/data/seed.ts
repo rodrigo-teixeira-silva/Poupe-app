@@ -345,7 +345,7 @@ export const SEED: AppState = {
           "cat": "Parcelamentos",
           "parcela": "3/8",
           "valor": 625.0,
-          "status": ""
+          "status": "Pendente"
         }
       ]
     },
@@ -447,7 +447,7 @@ export const SEED: AppState = {
           "cat": "Parcelamentos",
           "parcela": "4/8",
           "valor": 0.0,
-          "status": ""
+          "status": "Pendente"
         }
       ]
     },
@@ -643,7 +643,7 @@ export const SEED: AppState = {
           "cat": "Parcelamentos",
           "parcela": "6/8",
           "valor": 625.0,
-          "status": ""
+          "status": "Pendente"
         }
       ]
     },
@@ -657,7 +657,7 @@ export const SEED: AppState = {
           "cat": "Moradia",
           "parcela": "",
           "valor": 35.0,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "7-2",
@@ -815,7 +815,7 @@ export const SEED: AppState = {
           "cat": "Parcelamentos",
           "parcela": "8/8",
           "valor": 625.0,
-          "status": ""
+          "status": "Pendente"
         }
       ]
     },
@@ -955,7 +955,7 @@ export const SEED: AppState = {
           "cat": "Parcelamentos",
           "parcela": "1/2",
           "valor": 2000.0,
-          "status": "",
+          "status": "Pendente",
           "valorAlt": 0.0
         },
         {
@@ -964,7 +964,7 @@ export const SEED: AppState = {
           "cat": "Parcelamentos",
           "parcela": "1/1",
           "valor": 358.01,
-          "status": "",
+          "status": "Pendente",
           "valorAlt": 358.01
         }
       ]
@@ -1220,7 +1220,7 @@ export const SEED: AppState = {
           "cat": "Contas",
           "parcela": "",
           "valor": 259.8,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-2",
@@ -1228,7 +1228,7 @@ export const SEED: AppState = {
           "cat": "Saúde e bem-estar",
           "parcela": "",
           "valor": 219.0,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-3",
@@ -1236,7 +1236,7 @@ export const SEED: AppState = {
           "cat": "Saúde e bem-estar",
           "parcela": "",
           "valor": 184.0,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-4",
@@ -1244,7 +1244,7 @@ export const SEED: AppState = {
           "cat": "Contas",
           "parcela": "",
           "valor": 71.94,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-5",
@@ -1252,7 +1252,7 @@ export const SEED: AppState = {
           "cat": "Alimentação",
           "parcela": "",
           "valor": 900.0,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-6",
@@ -1260,7 +1260,7 @@ export const SEED: AppState = {
           "cat": "Contas",
           "parcela": "",
           "valor": 25.0,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-7",
@@ -1268,7 +1268,7 @@ export const SEED: AppState = {
           "cat": "Moradia",
           "parcela": "",
           "valor": 2100.0,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-8",
@@ -1276,7 +1276,7 @@ export const SEED: AppState = {
           "cat": "Parcelamentos",
           "parcela": "5/5",
           "valor": 0.0,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-9",
@@ -1284,7 +1284,7 @@ export const SEED: AppState = {
           "cat": "Parcelamentos",
           "parcela": "8º",
           "valor": 0.0,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-10",
@@ -1292,7 +1292,7 @@ export const SEED: AppState = {
           "cat": "Parcelamentos",
           "parcela": "5/11",
           "valor": 55.74,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-11",
@@ -1300,7 +1300,7 @@ export const SEED: AppState = {
           "cat": "Impostos",
           "parcela": "",
           "valor": 174.0,
-          "status": ""
+          "status": "Pendente"
         },
         {
           "id": "12-12",
@@ -1308,7 +1308,7 @@ export const SEED: AppState = {
           "cat": "Impostos",
           "parcela": "",
           "valor": 0.0,
-          "status": ""
+          "status": "Pendente"
         }
       ]
     }

@@ -72,6 +72,10 @@ export default function ParcelasScreen() {
           dispatch({ type: 'deleteParcela', id });
           close();
         }}
+        onGerarLancamentos={(id) => {
+          dispatch({ type: 'gerarLancamentos', id });
+          close();
+        }}
       />
     </View>
   );

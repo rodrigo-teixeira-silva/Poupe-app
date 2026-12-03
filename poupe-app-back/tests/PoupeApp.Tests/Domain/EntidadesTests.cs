@@ -88,10 +88,10 @@ public class ParcelamentoTests
     {
         var p = new Parcelamento { ValorParcela = 100m, NumeroParcelas = 10, PrimeiraParcela = PrimeiroDoMes(-2) };
 
-        Assert.Equal(3, p.ParcelasLancadas);
-        Assert.Equal(7, p.ParcelasRestantes);
-        Assert.Equal(700m, p.SaldoRestante);
-        Assert.False(p.Quitado);
+        Assert.Equal(3, p.ParcelasLancadasEm(DateTime.Today));
+        Assert.Equal(7, p.ParcelasRestantesEm(DateTime.Today));
+        Assert.Equal(700m, p.SaldoRestanteEm(DateTime.Today));
+        Assert.False(p.QuitadoEm(DateTime.Today));
     }
 
     [Fact]
@@ -99,8 +99,19 @@ public class ParcelamentoTests
     {
         var p = new Parcelamento { ValorParcela = 100m, NumeroParcelas = 5, PrimeiraParcela = PrimeiroDoMes(3) };
 
-        Assert.Equal(0, p.ParcelasLancadas);
-        Assert.Equal(500m, p.SaldoRestante);
+        Assert.Equal(0, p.ParcelasLancadasEm(DateTime.Today));
+        Assert.Equal(500m, p.SaldoRestanteEm(DateTime.Today));
+    }
+
+    [Theory]
+    [InlineData(1, 2026, 3)]
+    [InlineData(3, 2026, 5)]
+    [InlineData(10, 2026, 12)]
+    public void MesDaParcela_ContaAPartirDaPrimeira(int numero, int ano, int mes)
+    {
+        var p = new Parcelamento { NumeroParcelas = 10, PrimeiraParcela = new DateTime(2026, 3, 1) };
+
+        Assert.Equal(new DateTime(ano, mes, 1), p.MesDaParcela(numero));
     }
 
     [Theory]
@@ -120,9 +131,9 @@ public class ParcelamentoTests
     {
         var p = new Parcelamento { ValorParcela = 100m, NumeroParcelas = 6, PrimeiraParcela = PrimeiroDoMes(-24) };
 
-        Assert.Equal(6, p.ParcelasLancadas);
-        Assert.Equal(0m, p.SaldoRestante);
-        Assert.True(p.Quitado);
+        Assert.Equal(6, p.ParcelasLancadasEm(DateTime.Today));
+        Assert.Equal(0m, p.SaldoRestanteEm(DateTime.Today));
+        Assert.True(p.QuitadoEm(DateTime.Today));
     }
 }
 

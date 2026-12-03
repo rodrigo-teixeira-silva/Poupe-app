@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PoupeApp.Domain.Entities;
+using PoupeApp.Infra.Identity;
 
 namespace PoupeApp.Infra.Persistence.Configurations;
 
@@ -19,8 +20,12 @@ public class MesReferenciaConfiguration : IEntityTypeConfiguration<MesReferencia
         builder.Property(m => m.RendaExtra).HasPrecision(18, 2);
         builder.Property(m => m.ValoresAParte).HasPrecision(18, 2);
 
-        // Um único registro por mês/ano
-        builder.HasIndex(m => new { m.Ano, m.Mes }).IsUnique();
+        // Um único registro por mês/ano de cada usuário
+        builder.HasIndex(m => new { m.UsuarioId, m.Ano, m.Mes }).IsUnique();
+
+        // Dono do registro: excluir o usuário exclui os dados dele
+        builder.Property(m => m.UsuarioId).IsRequired().HasMaxLength(450);
+        builder.HasOne<Usuario>().WithMany().HasForeignKey(m => m.UsuarioId).OnDelete(DeleteBehavior.Cascade);
 
         // Propriedades calculadas: não vão para o banco
         builder.Ignore(m => m.TotalRenda);

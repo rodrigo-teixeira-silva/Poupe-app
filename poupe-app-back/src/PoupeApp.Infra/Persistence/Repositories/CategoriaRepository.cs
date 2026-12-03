@@ -4,16 +4,17 @@ using PoupeApp.Domain.Entities;
 
 namespace PoupeApp.Infra.Persistence.Repositories;
 
-public class CategoriaRepository(AppDbContext context) : ICategoriaRepository
+public class CategoriaRepository(AppDbContext context) : Repository<Categoria>(context), ICategoriaRepository
 {
     public async Task<IReadOnlyList<Categoria>> ListarAsync(CancellationToken cancellationToken = default) =>
-        await context.Categorias.AsNoTracking().OrderBy(c => c.Nome).ToListAsync(cancellationToken);
+        await Set.AsNoTracking().OrderBy(c => c.Nome).ToListAsync(cancellationToken);
 
-    public Task<Categoria?> ObterPorIdAsync(int id, CancellationToken cancellationToken = default) =>
-        context.Categorias.AsNoTracking().FirstOrDefaultAsync(c => c.CategoriaId == id, cancellationToken);
+    public Task<bool> ExisteComNomeAsync(string nome, int? ignorarId = null, CancellationToken cancellationToken = default) =>
+        Set.AnyAsync(c => c.Nome.ToLower() == nome.ToLower() && (ignorarId == null || c.CategoriaId != ignorarId), cancellationToken);
 
-    public Task<bool> ExisteComNomeAsync(string nome, CancellationToken cancellationToken = default) =>
-        context.Categorias.AnyAsync(c => c.Nome.ToLower() == nome.ToLower(), cancellationToken);
+    public Task<Categoria?> ObterPorNomeAsync(string nome, CancellationToken cancellationToken = default) =>
+        Set.FirstOrDefaultAsync(c => c.Nome.ToLower() == nome.ToLower(), cancellationToken);
 
-    public void Adicionar(Categoria categoria) => context.Categorias.Add(categoria);
+    public Task<bool> EmUsoAsync(int id, CancellationToken cancellationToken = default) =>
+        Context.Lancamentos.AnyAsync(l => l.CategoriaId == id, cancellationToken);
 }

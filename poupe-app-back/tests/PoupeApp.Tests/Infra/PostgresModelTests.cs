@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PoupeApp.Infra.Persistence;
+using PoupeApp.Tests.Apoio;
 
 namespace PoupeApp.Tests.Infra;
 
@@ -12,7 +13,7 @@ public class PostgresModelTests
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql("Host=localhost;Database=fake;Username=fake;Password=fake")
             .Options;
-        using var ctx = new AppDbContext(options);
+        using var ctx = new AppDbContext(options, new UsuarioFixo(null));
         return ctx.Database.GenerateCreateScript();
     }
 
@@ -27,8 +28,11 @@ public class PostgresModelTests
     [InlineData("\"PrimeiraParcela\" date")]
     [InlineData("\"Status\" character varying(20)")]
     [InlineData("CONSTRAINT \"CK_MesesReferencia_Mes\" CHECK (\"Mes\" BETWEEN 1 AND 12)")]
-    [InlineData("CREATE UNIQUE INDEX \"IX_MesesReferencia_Ano_Mes\"")]
-    [InlineData("CREATE UNIQUE INDEX \"IX_Categorias_Nome\"")]
+    [InlineData("CREATE UNIQUE INDEX \"IX_MesesReferencia_UsuarioId_Ano_Mes\"")]
+    [InlineData("CREATE UNIQUE INDEX \"IX_Categorias_UsuarioId_Nome\"")]
+    [InlineData("CREATE UNIQUE INDEX \"IX_Configuracoes_UsuarioId\"")]
+    [InlineData("CREATE TABLE \"AspNetUsers\"")]
+    [InlineData("CONSTRAINT \"FK_Lancamentos_AspNetUsers_UsuarioId\" FOREIGN KEY (\"UsuarioId\") REFERENCES \"AspNetUsers\" (\"Id\") ON DELETE CASCADE")]
     public void ScriptDeCriacao_ContemEstruturaEsperada(string trecho)
     {
         Assert.Contains(trecho, GerarScript());

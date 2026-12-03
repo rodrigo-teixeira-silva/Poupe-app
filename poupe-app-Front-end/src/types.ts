@@ -1,6 +1,7 @@
 export type TabKey = 'inicio' | 'resumo' | 'mes' | 'parcelas' | 'config';
 
-export type Status = 'Pago' | 'Pendente' | '';
+// Só dois estados (mesma regra da API): "sem status" na planilha virou Pendente
+export type Status = 'Pago' | 'Pendente';
 
 export interface Item {
   id: string;
@@ -14,6 +15,8 @@ export interface Item {
 }
 
 export interface MonthData {
+  /** Id do mês na API (MesReferencia). */
+  id?: number;
   /**
    * Renda base deste mês. Sem valor, o mês usa a renda base da configuração.
    * Fica gravada quando a renda base muda, para não alterar meses que já passaram.
@@ -45,6 +48,8 @@ export interface AppState {
   /** Chave = número do mês (1–12). */
   months: Record<number, MonthData>;
   parcelas: Parcela[];
+  /** Nome da categoria -> id na API (usado ao salvar lançamentos). */
+  categoriaIds?: Record<string, number>;
 }
 
 export interface MonthStats {
@@ -80,4 +85,6 @@ export type Action =
   | { type: 'deleteItem'; month: number; id: string }
   | { type: 'toggleStatus'; month: number; id: string }
   | { type: 'saveParcela'; parcela: Parcela }
-  | { type: 'deleteParcela'; id: string };
+  | { type: 'deleteParcela'; id: string }
+  /** Cria na API um lançamento por parcela, nos meses em que elas caem. */
+  | { type: 'gerarLancamentos'; id: string };

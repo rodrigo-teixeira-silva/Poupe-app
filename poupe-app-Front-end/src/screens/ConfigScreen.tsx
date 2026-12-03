@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TextInput, Pressable, Alert, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
 import { C, R } from '../theme';
@@ -8,11 +8,15 @@ import { inputStyle } from '../components/Sheet';
 import type { Config } from '../types';
 
 export default function ConfigScreen() {
-  const { state, dispatch } = useStore();
+  const { state, dispatch, sessao, sair } = useStore();
   const { config } = state;
   const [renda, setRenda] = useState(valorToInput(config.rendaBase));
   const [alerta, setAlerta] = useState(String(Math.round(config.alerta * 100)));
   const [nova, setNova] = useState('');
+
+  // Os valores vêm da API: atualiza os campos quando os dados são recarregados
+  useEffect(() => setRenda(valorToInput(config.rendaBase)), [config.rendaBase]);
+  useEffect(() => setAlerta(String(Math.round(config.alerta * 100))), [config.alerta]);
 
   const salvar = (patch: Partial<Config>) => dispatch({ type: 'setConfig', patch });
 
@@ -25,19 +29,8 @@ export default function ConfigScreen() {
 
   const removeCat = (c: string) => salvar({ categorias: config.categorias.filter((x) => x !== c) });
 
-  const restaurar = () =>
-    Alert.alert('Restaurar dados da planilha?', 'Todos os lançamentos e alterações feitos no app serão substituídos pelos dados originais.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Restaurar',
-        style: 'destructive',
-        onPress: () => {
-          dispatch({ type: 'reset' });
-          setRenda('6000');
-          setAlerta('90');
-        },
-      },
-    ]);
+  // Busca de novo todos os dados no servidor (descarta o que estiver na tela)
+  const recarregar = () => dispatch({ type: 'reset' });
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -90,12 +83,20 @@ export default function ConfigScreen() {
       </View>
 
       <View style={s.card}>
+        <Text style={s.h2}>Conta</Text>
+        <Text style={{ color: C.muted, fontSize: 13, marginTop: 6 }}>Conectado como {sessao?.email}</Text>
+        <Pressable style={s.danger} onPress={sair}>
+          <Text style={{ color: C.neg, fontWeight: '700', fontSize: 15 }}>Sair</Text>
+        </Pressable>
+      </View>
+
+      <View style={s.card}>
         <Text style={s.h2}>Dados</Text>
         <Text style={{ color: C.muted, fontSize: 13, marginTop: 6, lineHeight: 19 }}>
-          Tudo fica salvo neste aparelho. Os valores iniciais vieram da planilha Compromisso_melhorado.xlsx.
+          Os dados ficam salvos no servidor (API PoupeApp), na sua conta, e são os mesmos em qualquer aparelho em que você entrar. Para voltar aos dados da planilha, rode o script popular-banco no backend.
         </Text>
-        <Pressable style={s.danger} onPress={restaurar}>
-          <Text style={{ color: C.neg, fontWeight: '700', fontSize: 15 }}>Restaurar dados da planilha</Text>
+        <Pressable style={s.danger} onPress={recarregar}>
+          <Text style={{ color: C.ink, fontWeight: '700', fontSize: 15 }}>Recarregar dados do servidor</Text>
         </Pressable>
       </View>
     </ScrollView>

@@ -1,20 +1,38 @@
+# Requisições de exemplo (VS Code com a extensão REST Client, ou Visual Studio).
+# Todas as rotas /api (menos /api/auth) exigem login: rode o "login" e copie o accessToken para @token.
 @PoupeApp_HostAddress = http://localhost:5211
+@token = COLE_AQUI_O_ACCESS_TOKEN
 
-GET {{PoupeApp_HostAddress}}/api/categorias
-Accept: application/json
-
-###
-
-GET {{PoupeApp_HostAddress}}/api/categorias/1
-Accept: application/json
-
-###
-
-POST {{PoupeApp_HostAddress}}/api/categorias
+### Criar conta (senha: 8+ caracteres, com número, maiúscula e minúscula)
+POST {{PoupeApp_HostAddress}}/api/auth/register
 Content-Type: application/json
 
-{
-  "nome": "Lazer"
-}
+{ "email": "voce@exemplo.com", "password": "Senha123" }
 
-###
+### Login: devolve accessToken (vale 1 hora) e refreshToken
+POST {{PoupeApp_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "voce@exemplo.com", "password": "Senha123" }
+
+### Categorias do usuário
+GET {{PoupeApp_HostAddress}}/api/categorias
+Authorization: Bearer {{token}}
+
+### Criar categoria
+POST {{PoupeApp_HostAddress}}/api/categorias
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nome": "Lazer" }
+
+### Lançamentos de 2026 pendentes, página 1 (total no cabeçalho X-Total-Count)
+GET {{PoupeApp_HostAddress}}/api/lancamentos?ano=2026&status=Pendente&pagina=1&tamanhoPagina=20
+Authorization: Bearer {{token}}
+
+### Gerar os lançamentos de um parcelamento (um por parcela, nos meses certos)
+POST {{PoupeApp_HostAddress}}/api/parcelamentos/1/lancamentos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}

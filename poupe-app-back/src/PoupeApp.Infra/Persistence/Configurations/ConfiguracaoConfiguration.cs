@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PoupeApp.Domain.Entities;
+using PoupeApp.Infra.Identity;
 
 namespace PoupeApp.Infra.Persistence.Configurations;
 
@@ -14,7 +15,11 @@ public class ConfiguracaoConfiguration : IEntityTypeConfiguration<Configuracao>
         builder.Property(c => c.RendaMensalBase).HasPrecision(18, 2);
         builder.Property(c => c.PercentualAlerta).HasPrecision(5, 4);
 
-        // Seed inicial (valores da aba Config)
-        builder.HasData(new Configuracao { ConfiguracaoId = 1, RendaMensalBase = 6000m, PercentualAlerta = 0.90m });
+        // Uma configuração por usuário (criada pelos dados iniciais, no primeiro acesso)
+        builder.HasIndex(c => c.UsuarioId).IsUnique();
+
+        // Dono do registro: excluir o usuário exclui os dados dele
+        builder.Property(c => c.UsuarioId).IsRequired().HasMaxLength(450);
+        builder.HasOne<Usuario>().WithMany().HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -43,7 +43,8 @@ dotnet tool restore
 dotnet ef database update --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
 
 # (Opcional) Popular com os dados da planilha: usa o container automaticamente
-./scripts/seed/popular-banco.sh          # ou .\scripts\seed\popular-banco.ps1 no Windows
+./scripts/seed/popular-banco.sh voce@exemplo.com   # ou .\scripts\seed\popular-banco.ps1 -Email voce@exemplo.com no Windows
+# (o usuário precisa estar cadastrado: no app ou em POST /api/auth/register)
 
 # 5. Rodar a API
 dotnet run --project src/PoupeApp.Web --launch-profile http

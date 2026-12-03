@@ -227,6 +227,168 @@ Antes, só as 3 exceções de negócio viravam 400/404/409. Qualquer outro erro,
 - no PostgreSQL real, pelo `AppDbContext`: categoria duplicada e exclusão de categoria com lançamentos viraram `ConflictException`; mês 13, parcelamento com 0 parcelas e descrição longa demais viraram `ValidationException`; nada foi gravado;
 - um teste encontrou e corrigiu um caso: um cliente que envia `Accept: text/html` recebia JSON sem o título, o `traceId` e o `instance`.
 
+## Etapa 11: endpoint de Lançamentos com dependências agrupadas
+
+- **Application:** `ILancamentoRepository`, `Lancamentos/LancamentoDto` (inclui ano, mês, nome da categoria e o texto da parcela, "3/10"), `ILancamentoService` e `LancamentoService` (lança `NotFoundException`). O serviço é registrado em `AddApplication()`.
+- **Infra:** `LancamentoRepository.ObterPorIdAsync`, que carrega mês, categoria e parcelamento (`Include`). É registrado em `AddInfra()`.
+- **Web:** `LancamentosController` com `GET /api/lancamentos/{id}`. As dependências ficam no `record LancamentosDependencias`, declarado no nível do namespace e registrado no `Program.cs` (padrão descrito no guia de continuidade).
+- **Testes:** 3 novos (70 no total): o `record` é resolvido pela injeção de dependência, um id existente volta com 200 e os dados, e um inexistente volta com 404 pelo tratamento global.
+- **Verificado no PostgreSQL populado:** `GET /api/lancamentos/8` devolve a TV de janeiro com a parcela "3/10"; `GET /api/lancamentos/99999` devolve 404 em `ProblemDetails`.
+
+## Etapa 12: CategoriasController no padrão de dependências agrupadas
+
+- `CategoriasController` passou a receber `record CategoriasDependencias(ICategoriaService Categorias)`, declarado no nível do namespace e registrado no `Program.cs`.
+- `LancamentosDependencias` ficou só com o que a controller usa (`ILancamentoService`). Antes, também tinha `ICategoriaService` e `ILogger`, que não eram usados e eram criados em toda requisição.
+- O teste de registro dos `records` cobre as duas controllers (71 testes no total).
+
+## Etapa 13: controller único para toda a API
+
+Por decisão do dev responsável, a API passou a ter **um único controller**.
+
+| Antes | Depois |
+|---|---|
+| `CategoriasController.cs` + `CategoriasDependencias` | `PoupeAppController.cs` (movido com `git mv`, para manter o histórico) |
+| `LancamentosController.cs` + `LancamentosDependencias` | Endpoints na `#region Lançamentos` do mesmo arquivo |
+| Dois `records` registrados no `Program.cs` | Um só: `PoupeAppDependencias(ICategoriaService, ILancamentoService)` |
+| Rotas por `[Route("api/[controller]")]` | `[Route("api")]` na classe e a rota completa em cada endpoint |
+
+- **As URLs não mudaram:** `/api/categorias`, `/api/categorias/{id}` e `/api/lancamentos/{id}`. A rota `/api/PoupeApp` não existe.
+- Os métodos ganharam nomes únicos no controller (`ListarCategorias`, `ObterCategoria`, `CriarCategoria`, `ObterLancamento`), e `[Tags]` mantém os grupos "Categorias" e "Lançamentos" separados no Swagger.
+- Teste renomeado para `PoupeAppControllerTests` (70 testes no total).
+- **Verificado no PostgreSQL:** as rotas respondem como antes (200, 201 com `Location: /api/categorias/{id}`, 400, 404, 405); o Swagger mostra os dois grupos; nenhum erro no log.
+
+## Etapa 14: CRUD completo das 5 entidades (assíncrono) e corretor ortográfico
+
+O dev pediu primeiro as chamadas síncronas e depois voltou atrás: **tudo ficou assíncrono**, do controller ao EF Core, com `CancellationToken` em todos os métodos.
+
+**Application**
+- `IRepository<T>`: base dos repositórios (`ObterPorIdAsync`, `ExisteAsync`, `Adicionar`, `Remover`); um repositório por entidade herda dela: `ICategoriaRepository`, `IMesReferenciaRepository`, `ILancamentoRepository`, `IParcelamentoRepository` e `IConfiguracaoRepository`.
+- `Common/Validar.cs`: validações reutilizáveis (texto obrigatório com tamanho máximo, intervalo, não negativo), com mensagens no formato "O campo X é obrigatório.".
+- Serviços e DTOs para as 5 entidades, nas pastas `Categorias/`, `Meses/`, `Lancamentos/`, `Parcelamentos/` e `Configuracoes/`. Todos estão registrados em `AddApplication()`.
+- `CriarCategoriaRequest` foi renomeado para `SalvarCategoriaRequest`, usado no POST e no PUT.
+
+**Regras implementadas**
+- Categoria: nome único (sem diferenciar maiúsculas); não exclui categoria que tem lançamentos (409).
+- Mês: ano 2000–2100, mês 1–12, único por ano+mês (409); sem `rendaBase` no request, copia a da configuração; excluir apaga os lançamentos.
+- Lançamento: descrição obrigatória (até 150), valores não negativos, status Pago/Pendente, mês, categoria e parcelamento precisam existir (400); número da parcela dentro do total do parcelamento.
+- Parcelamento: 1–600 parcelas; a primeira parcela sempre vira o dia 1 do mês; excluir solta o vínculo dos lançamentos.
+- Configuração: renda não negativa; percentual de alerta entre 0,01 e 1.
+
+**Infra:** `Repository<T>` (base) e os 5 repositórios, todos registrados em `AddInfra()`. O `AppDbContext` sobrescreve `SaveChanges(bool)` e `SaveChangesAsync(bool, ...)`, então a tradução de erros do banco vale para os dois.
+
+**Web**
+- `PoupeAppController` com 23 endpoints em 5 regiões, e `PoupeAppDependencias` com os 5 serviços.
+- O JSON passou a aceitar e devolver enums como texto (`JsonStringEnumConverter`): `"status": "Pago"`.
+
+**Testes:** `CategoriaServiceTests` cobre também atualizar e excluir; o novo `Web/CrudApiTests` cobre o CRUD das 5 entidades e as validações de lançamento. São **86 testes** no total.
+
+**Verificado no PostgreSQL com os dados da planilha:**
+- os totais de novembro batem (positivo 384,95, pendente 403,00);
+- excluir a categoria 1 dá 409;
+- num ciclo temporário de criar mês, parcelamento e lançamento, alterar o status, excluir o parcelamento (o lançamento ficou, sem vínculo) e excluir o mês (o lançamento foi junto), tudo funcionou e o banco voltou ao estado original;
+- o Swagger mostra os 5 grupos.
+
+**Corretor ortográfico (cSpell):**
+- Os avisos "Unknown word" vinham da extensão *Code Spell Checker*, que estava conferindo só em inglês.
+- Novo `cspell.json` na raiz: ativa o português (`en,pt-BR`), ignora pastas geradas e tem uma lista de palavras do projeto: formas sem acento usadas no código (`lancamento`, `configuracao`, `dependencias`...), termos técnicos (`npgsql`, `postgres`, `PGHOST`...) e nomes da planilha (`Nubank`, `Renner`...).
+- Novo `.vscode/extensions.json`, que recomenda a extensão de português.
+- Verificado no VS Code: os arquivos abertos ficaram sem nenhum aviso.
+
+## Etapa 15: respostas documentadas no Swagger (`[ProducesResponseType]`)
+
+Revisão a partir de uma análise de boas práticas feita sobre uma versão antiga do `CategoriasController`. Comparando com o código atual:
+
+| Sugestão da análise | Situação |
+|---|---|
+| `AsNoTracking()` nas leituras | Já existia (nos repositórios) |
+| `CancellationToken` | Já existia (nos 23 endpoints) |
+| `ActionResult<T>` / `IReadOnlyList<T>` | Já existia |
+| Barra em `[Route("api/[controller]")]` | Não se aplica: a rota atual é `[Route("api")]` e cada endpoint tem a rota completa |
+| Remover `== null` depois do `ToListAsync` | Não se aplica: o código atual não tem essa checagem |
+| **`[ProducesResponseType]`** | **Aplicado**: os 23 endpoints declaram o sucesso (200/201/204, com o tipo) e os erros (400/404/409 como `application/problem+json`); o 500 é declarado na classe |
+| Injetar o `AppDbContext` no controller | **Não aplicado**: quebraria as camadas (a Web falaria direto com o banco, sem as validações dos serviços) |
+| Lista vazia devolver 204 | **Não aplicado**: a API devolve 200 com `[]`. O cliente lê sempre o mesmo formato, e o próprio texto da análise aceita essa opção |
+
+Verificado no OpenAPI gerado: todos os endpoints têm a resposta de sucesso com o tipo correto e os erros possíveis; 86 de 86 testes passando.
+
+## Etapa 16: um controller por recurso, app integrado à API e CI
+
+### Controllers: um por recurso (boa prática do ASP.NET)
+
+O controller único (`PoupeAppController` + `record PoupeAppDependencias`) foi dividido em `CategoriasController`, `MesesController`, `LancamentosController`, `ParcelamentosController` e `ConfiguracaoController`. Todos herdam de `ApiControllerBase` (`[ApiController]`, o 500 documentado e a constante `Problema`) e recebem **só o seu serviço** pelo construtor primário. **As URLs não mudaram.** O registro do `record` saiu do `Program.cs`.
+
+### Backend para o app
+- `GET /api/lancamentos?ano=2026`: todos os lançamentos do ano numa chamada, para o app não fazer 12 requisições.
+- **Regra da renda base** em `ConfiguracaoService`: mudar a renda da configuração atualiza o mês atual e os próximos que usam o valor antigo; meses passados e ajustados manualmente não mudam. O "hoje" vem de um `TimeProvider`, registrado em `AddApplication()`.
+- **CORS** com as origens em `Cors:OrigensPermitidas` (`appsettings.Development.json`: Expo Web em `localhost:8081` e `localhost:19006`).
+- Perfil de execução **`lan`** (`0.0.0.0:5211`), para o celular alcançar a API.
+
+### App (Expo)
+- Novo `src/api/` com `config`, `client` (`fetch`, tempo limite e erros `ProblemDetails`), `dtos`, `poupeApi` e `sincronizacao` (API ⇄ telas).
+- `store.tsx`: a API virou a fonte dos dados. A tela atualiza na hora, a ação vai para a API numa fila e o app recarrega o estado oficial; se a API recusar, aparece um alerta e a mudança é desfeita. As telas não mudaram.
+- `App.tsx`: tela "Sem conexão com a API" e aviso no topo quando a conexão cai.
+- Ajustes: "Restaurar dados da planilha" virou "Recarregar dados do servidor".
+- `@react-native-async-storage/async-storage` removido (sem uso). Novo `.env.example`.
+
+### Regras decididas
+1. **Status:** só "Pago" ou "Pendente"; o vazio virou Pendente (tipo `Status` e `seed.ts`).
+2. **Renda base:** cada mês guarda a sua, com a regra acima. O app aplica a mesma regra na hora (`utils.aplicarNovaRendaBase`).
+
+### CI
+`.github/workflows/ci.yml`: em cada PR e push na `main`/`develop`, roda o build e os testes do backend (Release, avisos como erros) e o `npm ci`, a checagem de tipos e as versões do Expo no front. Detalhes em [09-ci.md](09-ci.md).
+
+### Verificado
+- Backend: 0 avisos, **95 de 95 testes**. Os 9 novos cobrem a listagem por ano, o CORS (origem permitida e negada) e a regra da renda com relógio fixo.
+- O código real do app contra a API real e o PostgreSQL com os dados da planilha: **19 de 19 verificações** (detalhes em [08-integracao-app-api.md](08-integracao-app-api.md)). O banco voltou ao estado original.
+- Front: typecheck, `expo install --check` e bundle Android sem erros.
+- Os comandos do CI rodaram localmente com sucesso. O workflow em si só roda no GitHub, depois do push.
+
+## Etapa 17: multiusuário com login e refinamentos da Application
+
+### Multiusuário (cada usuário com os próprios dados)
+- **ASP.NET Core Identity:** `Usuario` (Infra) e as rotas `/api/auth` (register, login, refresh, manage...). Mensagens de erro em português (`IdentityErrosPtBr`). Senha com 8+ caracteres, número, maiúscula e minúscula. O Swagger ganhou o botão **Authorize**.
+- **Isolamento:**
+  - `IPertenceAoUsuario` e `UsuarioId` nas 5 entidades;
+  - filtro global por usuário no `AppDbContext`;
+  - dono preenchido automaticamente ao salvar (e nunca alterado);
+  - `[Authorize]` no `ApiControllerBase`;
+  - índices únicos por usuário;
+  - a busca por id do repositório base passou a usar uma consulta normal, que aplica o filtro.
+- **Dados iniciais por usuário:** `DadosIniciaisService` (renda 0, alerta de 90% e 10 categorias) + `DadosIniciaisMiddleware`, com trava por usuário e escopo próprio. Os dados fixos da migration (configuração Id 1 e categorias) saíram.
+- **Migration `MultiUsuario`:** cria as tabelas do Identity e o `UsuarioId` com chave estrangeira em cascata; a FK lançamento → categoria virou `NO ACTION`. **Apaga os dados antigos, que não tinham dono.**
+- **Scripts de carga:** passaram a exigir o e-mail do usuário (`-Email` / 1º argumento) e só mexem nos dados dele. O `limpar-dados` volta o usuário ao estado de usuário novo.
+- **App:** `LoginScreen`; `api/auth.ts`; `client.ts` com o `Bearer` e a renovação automática do token (`refreshToken`); sessão guardada com o `expo-secure-store` (no navegador, `localStorage`); botão Sair em Ajustes; o `PoupeApp.Web.http` mostra como usar o token.
+- **Concorrência:** não implementada, por decisão. Com os dados por usuário, o ganho é mínimo; como ativar está documentado no doc 10.
+
+### Refinamentos da Application
+1. **`TimeProvider` nos parcelamentos:** os cálculos de parcelas lançadas, restantes, saldo e quitado recebem a data (`...Em(data)`). O `ParcelamentoService` usa o "hoje" injetado; o `DateTime.Today` saiu da entidade.
+2. **Gerar lançamentos:** `POST /api/parcelamentos/{id}/lancamentos` cria uma parcela por mês (Pendente, na categoria "Parcelamentos" ou na informada), cria os meses que faltam e não duplica parcelas existentes. O app ganhou o botão "Gerar lançamentos nos meses" no parcelamento.
+3. **Validações de parcela:** a mesma parcela de um parcelamento não pode ter dois lançamentos (409), e a parcela N precisa estar no mês certo (400, com a mensagem "cai em 01/2026, mas o lançamento está em 02/2026").
+4. **Filtros e paginação:** `GET /api/lancamentos?ano=&categoriaId=&status=&pagina=&tamanhoPagina=` (página de até 500 itens), com o total no cabeçalho `X-Total-Count` (exposto no CORS).
+
+### Verificado
+- **127 testes** (eram 95): autenticação, isolamento entre usuários, dados iniciais (inclusive com chamadas em paralelo), geração de lançamentos, validações de parcela, filtros e paginação, e o "hoje" fixo nos parcelamentos. Build em Release com avisos tratados como erros: 0 avisos.
+- **PostgreSQL real:**
+  - migration aplicada;
+  - cadastro e login, com senha fraca e login errado devolvendo mensagens em português;
+  - 401 sem token;
+  - carga da planilha para um usuário (PowerShell), e erro claro para um usuário inexistente (bash);
+  - exclusão de um usuário apaga em cascata todos os dados dele, sem órfãos.
+- **Código real do app contra a API real, com dois usuários:**
+  - a Ana vê os 149 lançamentos, e o Bruno começa vazio, com as 10 categorias, e não acessa os dados da Ana (404);
+  - a geração de lançamentos funcionou e não duplicou;
+  - parcela repetida foi recusada;
+  - filtros funcionaram;
+  - token expirado foi renovado sozinho, e sessão sem renovação voltou ao login.
+- **Bug encontrado e corrigido nessa verificação:** no primeiro acesso, as chamadas em paralelo do app criavam os dados iniciais ao mesmo tempo, e o banco recusava com 409. Ganhou um teste próprio.
+- **Front:** typecheck, `expo install --check` e bundle Android sem erros. O app não foi aberto num celular ou emulador.
+
+**Dado da planilha que as validações novas recusariam:** em novembro há um lançamento "Bifê + Ornamentação 2/2" ligado ao parcelamento, repetindo a parcela 2 de outubro, e a 2/2 cai em outubro. Ele continua no banco (a carga é por SQL), mas, se for editado pelo app, a API vai recusar até a parcela ser corrigida.
+
+## Etapa 18: checklist do projeto
+
+Novo [11-checklist.md](11-checklist.md), com tudo o que está pronto e o que falta, por área e com as prioridades. A principal pendência encontrada ao montá-lo: o app é fixo no ano de 2026 (`ANO = 2026` e os títulos das telas), e a API já aceita qualquer ano.
+
 ## Pontos que ficaram como estavam
 
 - O código do front-end não foi alterado, exceto pela correção do `seed.ts`. O app continua salvando os dados no aparelho, sem usar a API.

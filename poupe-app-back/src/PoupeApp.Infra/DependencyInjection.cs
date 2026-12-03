@@ -19,6 +19,10 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();
+        services.AddScoped<IMesReferenciaRepository, MesReferenciaRepository>();
+        services.AddScoped<ILancamentoRepository, LancamentoRepository>();
+        services.AddScoped<IParcelamentoRepository, ParcelamentoRepository>();
+        services.AddScoped<IConfiguracaoRepository, ConfiguracaoRepository>();
 
         return services;
     }

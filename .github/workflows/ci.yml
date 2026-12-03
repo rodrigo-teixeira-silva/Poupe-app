@@ -1,0 +1,69 @@
+# Integração contínua: valida o backend e o front-end em cada pull request
+# e em cada push na main e na develop. Documentação: index-memory-workspace/09-ci.md
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+# Um push novo no mesmo branch/PR cancela a execução anterior, que ficou desatualizada
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (.NET build e testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: poupe-app-back
+    steps:
+      - uses: actions/checkout@v5
+
+      # Usa a versão do SDK definida no global.json (.NET 10)
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: poupe-app-back/global.json
+
+      - name: Restore
+        run: dotnet restore PoupeApp.slnx
+
+      # Avisos viram erros: o projeto compila hoje com 0 avisos e deve continuar assim
+      - name: Build
+        run: dotnet build PoupeApp.slnx --no-restore --configuration Release -p:TreatWarningsAsErrors=true
+
+      # Testes não precisam de PostgreSQL (banco em memória e API em memória)
+      - name: Testes
+        run: dotnet test --solution PoupeApp.slnx --no-build --configuration Release
+
+  frontend:
+    name: Front-end (Expo typecheck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: poupe-app-Front-end
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: poupe-app-Front-end/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Checagem de tipos (TypeScript)
+        run: npm run typecheck
+
+      # Versões das bibliotecas compatíveis com o SDK do Expo
+      - name: Versões do Expo
+        run: npx expo install --check

@@ -1,11 +1,15 @@
+using PoupeApp.Domain.Common;
 using PoupeApp.Domain.Enums;
 
 namespace PoupeApp.Domain.Entities;
 
 // Cada linha das abas mensais (Descrição | Categoria | Parcela | Valor | Status)
-public class Lancamento
+public class Lancamento : IPertenceAoUsuario
 {
     public int LancamentoId { get; set; }
+
+    // Dono do registro (preenchido automaticamente ao salvar)
+    public string UsuarioId { get; set; } = string.Empty;
 
     public string Descricao { get; set; } = string.Empty;
 

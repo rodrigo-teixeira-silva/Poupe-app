@@ -1,7 +1,10 @@
 -- =====================================================================
--- limpar-dados.sql: volta o banco ao estado logo depois das migrations
--- Apaga lançamentos, meses e parcelamentos; remove as categorias criadas
--- depois (mantém as 10 do seed da migration) e restaura a configuração padrão.
+-- limpar-dados.sql: volta UM usuário ao estado de usuário novo
+-- Apaga lançamentos, meses, parcelamentos e categorias do usuário e recria os dados
+-- iniciais (configuração com renda 0 e alerta de 90% + as 10 categorias padrão).
+-- Os outros usuários não são afetados.
+--
+-- Uso: psql -v email=voce@exemplo.com -v ON_ERROR_STOP=1 -f limpar-dados.sql
 -- ⚠️ Use só em desenvolvimento.
 -- =====================================================================
 
@@ -9,19 +12,35 @@ SET client_encoding = 'UTF8';
 
 BEGIN;
 
-TRUNCATE "Lancamentos", "MesesReferencia", "Parcelamentos" RESTART IDENTITY;
+CREATE TEMP TABLE _usuario ON COMMIT DROP AS
+  SELECT "Id" AS id FROM "AspNetUsers" WHERE "NormalizedEmail" = upper(:'email');
 
--- Categorias 1 a 10 vêm da migration; as demais foram criadas depois
-DELETE FROM "Categorias" WHERE "CategoriaId" > 10;
-SELECT setval(pg_get_serial_sequence('"Categorias"', 'CategoriaId'), 10);
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM _usuario) <> 1 THEN
+    RAISE EXCEPTION 'Usuário não encontrado.';
+  END IF;
+END $$;
 
-UPDATE "Configuracoes"
-   SET "RendaMensalBase" = 6000.00, "PercentualAlerta" = 0.9000
- WHERE "ConfiguracaoId" = 1;
+DELETE FROM "Lancamentos"     WHERE "UsuarioId" = (SELECT id FROM _usuario);
+DELETE FROM "MesesReferencia" WHERE "UsuarioId" = (SELECT id FROM _usuario);
+DELETE FROM "Parcelamentos"   WHERE "UsuarioId" = (SELECT id FROM _usuario);
+DELETE FROM "Categorias"      WHERE "UsuarioId" = (SELECT id FROM _usuario);
+
+-- Dados iniciais (os mesmos do DadosIniciaisService)
+INSERT INTO "Configuracoes" ("UsuarioId", "RendaMensalBase", "PercentualAlerta")
+SELECT id, 0, 0.9000 FROM _usuario
+ON CONFLICT ("UsuarioId") DO UPDATE SET "RendaMensalBase" = 0, "PercentualAlerta" = 0.9000;
+
+INSERT INTO "Categorias" ("UsuarioId", "Nome")
+SELECT u.id, v.nome FROM _usuario u, (VALUES
+  ('Moradia'), ('Contas'), ('Alimentação'), ('Saúde e bem-estar'), ('Educação'),
+  ('Pessoal'), ('Compras'), ('Impostos'), ('Parcelamentos'), ('Outros')
+) AS v (nome);
+
+SELECT 'Categorias' AS tabela, count(*) AS registros FROM "Categorias" WHERE "UsuarioId" = (SELECT id FROM _usuario)
+UNION ALL SELECT 'Parcelamentos', count(*) FROM "Parcelamentos" WHERE "UsuarioId" = (SELECT id FROM _usuario)
+UNION ALL SELECT 'MesesReferencia', count(*) FROM "MesesReferencia" WHERE "UsuarioId" = (SELECT id FROM _usuario)
+UNION ALL SELECT 'Lancamentos', count(*) FROM "Lancamentos" WHERE "UsuarioId" = (SELECT id FROM _usuario);
 
 COMMIT;
-
-SELECT 'Categorias' AS tabela, count(*) AS registros FROM "Categorias"
-UNION ALL SELECT 'Parcelamentos', count(*) FROM "Parcelamentos"
-UNION ALL SELECT 'MesesReferencia', count(*) FROM "MesesReferencia"
-UNION ALL SELECT 'Lancamentos', count(*) FROM "Lancamentos";

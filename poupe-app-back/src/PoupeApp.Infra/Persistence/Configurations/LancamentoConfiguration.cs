@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PoupeApp.Domain.Entities;
+using PoupeApp.Infra.Identity;
 
 namespace PoupeApp.Infra.Persistence.Configurations;
 
@@ -20,11 +21,17 @@ public class LancamentoConfiguration : IEntityTypeConfiguration<Lancamento>
 
         builder.Ignore(l => l.ParcelaTexto);
 
-        // Categoria não pode ser apagada se houver lançamentos usando ela
+        // Dono do registro: excluir o usuário exclui os dados dele
+        builder.Property(l => l.UsuarioId).IsRequired().HasMaxLength(450);
+        builder.HasOne<Usuario>().WithMany().HasForeignKey(l => l.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+
+        // Categoria não pode ser apagada se houver lançamentos usando ela.
+        // NoAction (e não Restrict): o PostgreSQL confere no fim do comando, o que permite
+        // excluir um usuário (cascata em categorias e lançamentos ao mesmo tempo).
         builder.HasOne(l => l.Categoria)
             .WithMany(c => c.Lancamentos)
             .HasForeignKey(l => l.CategoriaId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.NoAction);
 
         // Apagar o mês apaga os lançamentos dele
         builder.HasOne(l => l.MesReferencia)
@@ -37,5 +44,8 @@ public class LancamentoConfiguration : IEntityTypeConfiguration<Lancamento>
             .WithMany(p => p.Lancamentos)
             .HasForeignKey(l => l.ParcelamentoId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // Busca rápida das parcelas de um parcelamento (validação de parcela repetida)
+        builder.HasIndex(l => new { l.ParcelamentoId, l.NumeroParcela });
     }
 }

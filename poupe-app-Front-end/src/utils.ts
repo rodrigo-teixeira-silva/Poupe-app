@@ -83,19 +83,28 @@ export function mesesPassados(hoje: Date = new Date()): number {
   return hoje.getMonth(); // getMonth() é 0-based: em dezembro, 11 meses já passaram
 }
 
-// Antes de mudar a renda base da configuração, grava a renda antiga nos meses que
-// já passaram e ainda não têm renda própria. Assim o histórico não muda
-// (mesma regra do backend, onde cada MesReferencia guarda a sua RendaBase).
-export function congelarMesesPassados(
+// Regra da renda base (a mesma do backend, em ConfiguracaoService): cada mês guarda a sua.
+// Ao mudar a renda da configuração:
+// - meses que já passaram mantêm a renda que tinham (histórico);
+// - o mês atual e os próximos que ainda usam o valor antigo passam a usar o novo;
+// - meses com renda ajustada manualmente (valor diferente do antigo) não mudam.
+// No app, isso é aplicado na hora (otimista); o servidor aplica a mesma regra e é a fonte oficial.
+export function aplicarNovaRendaBase(
   months: Record<number, MonthData>,
   rendaAntiga: number,
+  rendaNova: number,
   hoje: Date = new Date(),
 ): Record<number, MonthData> {
   const passados = mesesPassados(hoje);
   const result = { ...months };
-  for (let n = 1; n <= passados; n++) {
+  for (let n = 1; n <= 12; n++) {
     const m = result[n];
-    if (m && m.rendaBase === undefined) result[n] = { ...m, rendaBase: rendaAntiga };
+    if (!m) continue;
+    if (n <= passados) {
+      if (m.rendaBase === undefined) result[n] = { ...m, rendaBase: rendaAntiga };
+    } else if (m.rendaBase === undefined || m.rendaBase === rendaAntiga) {
+      result[n] = { ...m, rendaBase: rendaNova };
+    }
   }
   return result;
 }

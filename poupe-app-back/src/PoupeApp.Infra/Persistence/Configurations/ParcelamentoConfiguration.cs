@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PoupeApp.Domain.Entities;
+using PoupeApp.Infra.Identity;
 
 namespace PoupeApp.Infra.Persistence.Configurations;
 
@@ -18,12 +19,12 @@ public class ParcelamentoConfiguration : IEntityTypeConfiguration<Parcelamento>
         // Só a data (mês da 1ª parcela), sem horário/fuso
         builder.Property(p => p.PrimeiraParcela).HasColumnType("date");
 
-        // Propriedades calculadas: não vão para o banco
+        // Propriedades calculadas: não vão para o banco (as que dependem da data são métodos)
         builder.Ignore(p => p.ValorTotal);
         builder.Ignore(p => p.UltimaParcela);
-        builder.Ignore(p => p.ParcelasLancadas);
-        builder.Ignore(p => p.ParcelasRestantes);
-        builder.Ignore(p => p.SaldoRestante);
-        builder.Ignore(p => p.Quitado);
+
+        // Dono do registro: excluir o usuário exclui os dados dele
+        builder.Property(p => p.UsuarioId).IsRequired().HasMaxLength(450);
+        builder.HasOne<Usuario>().WithMany().HasForeignKey(p => p.UsuarioId).OnDelete(DeleteBehavior.Cascade);
     }
 }

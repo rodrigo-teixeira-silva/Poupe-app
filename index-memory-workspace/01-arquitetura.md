@@ -53,19 +53,24 @@ poupe-app-back/
 │   │   ├── Entities/              Categoria, Configuracao, Lancamento, MesReferencia, Parcelamento
 │   │   └── Enums/                 StatusLancamento (Pendente, Pago)
 │   ├── PoupeApp.Application/
-│   │   ├── Categorias/            CategoriaService, ICategoriaService, DTOs
+│   │   ├── Categorias/            Serviço, interface e DTOs de cada funcionalidade
+│   │   ├── Meses/                 (mesma estrutura nas 5 pastas)
+│   │   ├── Lancamentos/
+│   │   ├── Parcelamentos/
+│   │   ├── Configuracoes/
 │   │   ├── Common/Exceptions/     NotFound (404), Conflict (409), Validation (400)
-│   │   ├── Common/Interfaces/     ICategoriaRepository, IUnitOfWork
+│   │   ├── Common/Interfaces/     IRepository<T> (base), um repositório por entidade, IUnitOfWork
+│   │   ├── Common/Validar.cs      Validações de entrada (texto, intervalo, não negativo)
 │   │   └── DependencyInjection.cs services.AddApplication()
 │   ├── PoupeApp.Infra/
 │   │   ├── Persistence/
 │   │   │   ├── AppDbContext.cs    DbContext (também é o IUnitOfWork)
 │   │   │   ├── Configurations/    Um IEntityTypeConfiguration<T> por entidade (+ seeds)
-│   │   │   ├── Repositories/      CategoriaRepository
+│   │   │   ├── Repositories/      Repository<T> (base) + um repositório por entidade
 │   │   │   └── Migrations/        CriacaoInicial + AppDbContextModelSnapshot
 │   │   └── DependencyInjection.cs services.AddInfra(configuration)
 │   └── PoupeApp.Web/
-│       ├── Controllers/           CategoriasController  →  /api/categorias
+│       ├── Controllers/           Um controller por recurso + ApiControllerBase (base comum)
 │       ├── ErrorHandling/         Tratamento global de erros (GlobalExceptionHandler, TratamentoDeErros)
 │       ├── Properties/            launchSettings.json (http :5211, https :7105)
 │       ├── Program.cs
@@ -96,6 +101,10 @@ poupe-app-back/
 | erro do PostgreSQL (unicidade, FK, CHECK...) | traduzido na Infra para 409/400 |
 | qualquer outra | 500, com mensagem genérica (sem detalhes técnicos em produção) |
 
+## Usuários (multiusuário)
+
+Todas as tabelas de dados têm a coluna **`UsuarioId`**, que referencia `AspNetUsers`, a tabela de usuários do ASP.NET Core Identity. Cada usuário só vê e altera os próprios registros: o `AppDbContext` aplica um filtro global em todas as consultas e preenche o dono dos registros novos. Detalhes em [10-usuarios-e-login.md](10-usuarios-e-login.md).
+
 ## Modelo de dados
 
 O modelo é o mesmo do código original. Ele vem da planilha de controle financeiro: cada aba mensal é um `MesReferencia`, cada linha é um `Lancamento`, e a aba "Parcelas" é `Parcelamento`.
@@ -109,9 +118,9 @@ MesReferencia ─── 1..N (Cascade) ──▶ Lancamento ◀── N..1 (SetN
 
 | Tabela | Colunas principais | Regras no banco |
 |---|---|---|
-| `Configuracoes` | RendaMensalBase numeric(18,2), PercentualAlerta numeric(5,4) | Seed: Id 1, R$ 6000, 90% |
-| `Categorias` | Nome varchar(100) | Nome único; seed com 10 categorias |
-| `MesesReferencia` | Ano, Mes, RendaBase, RendaExtra, ValoresAParte | Índice único (Ano, Mes); CHECK Ano 2000..2100 e Mes 1..12 |
+| `Configuracoes` | RendaMensalBase numeric(18,2), PercentualAlerta numeric(5,4) | Uma por usuário (índice único em UsuarioId), criada no primeiro acesso |
+| `Categorias` | Nome varchar(100) | Nome único **por usuário**; cada usuário começa com 10 categorias padrão |
+| `MesesReferencia` | Ano, Mes, RendaBase, RendaExtra, ValoresAParte | Índice único (UsuarioId, Ano, Mes); CHECK Ano 2000..2100 e Mes 1..12 |
 | `Parcelamentos` | Descricao varchar(150), ValorParcela, NumeroParcelas, PrimeiraParcela `date` | CHECK NumeroParcelas 1..600 |
 | `Lancamentos` | Descricao varchar(150), Valor, ValorAlternativo, Status varchar(20), NumeroParcela | FKs para Categoria, MesReferencia e Parcelamento |
 

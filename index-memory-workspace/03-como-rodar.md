@@ -72,7 +72,9 @@ dotnet ef migrations add NomeDescritivo --project src/PoupeApp.Infra --startup-p
 A pasta `Persistence/Migrations` já existe, então o EF grava as novas migrations nela automaticamente, sem precisar de `--output-dir`.
 
 Para popular o banco com os dados da planilha (12 meses, 149 lançamentos e 6 parcelamentos), veja [06-popular-banco.md](06-popular-banco.md):
-`./scripts/seed/popular-banco.sh` (Linux/macOS) ou `.\scripts\seed\popular-banco.ps1` (Windows).
+`./scripts/seed/popular-banco.sh voce@exemplo.com` (Linux/macOS) ou `.\scripts\seed\popular-banco.ps1 -Email voce@exemplo.com` (Windows). O usuário precisa estar cadastrado antes.
+
+> ⚠️ A migration **`MultiUsuario`** apaga os dados existentes, que não têm dono (ver [10-usuarios-e-login.md](10-usuarios-e-login.md)). Depois de aplicá-la, crie sua conta e recarregue a planilha com o script de carga.
 
 Fluxo de trabalho: altere uma entidade (Domain) ou o mapeamento dela (Infra/Configurations), rode `migrations add NomeDescritivo`, revise o arquivo gerado e rode `database update`.
 
@@ -89,7 +91,7 @@ dotnet run --project src/PoupeApp.Web --launch-profile http
 | http://localhost:5211/openapi/v1.json | Documento OpenAPI |
 | http://localhost:5211/api/categorias | Lista as categorias |
 
-Com o perfil `https`, a API também responde em `https://localhost:7105`. No VS Code, a configuração de debug "PoupeApp.Web (https)" do `launch.json` já aponta para o projeto certo. O arquivo `src/PoupeApp.Web/PoupeApp.Web.http` traz requisições prontas.
+Com o perfil `https`, a API também responde em `https://localhost:7105`. Com o perfil `lan` (`--launch-profile lan`), ela escuta em `0.0.0.0:5211` e aceita conexões de outros aparelhos da rede, como o celular com o app. Detalhes em [08-integracao-app-api.md](08-integracao-app-api.md). No VS Code, a configuração de debug "PoupeApp.Web (https)" do `launch.json` já aponta para o projeto certo. O arquivo `src/PoupeApp.Web/PoupeApp.Web.http` traz requisições prontas.
 
 ## Problemas comuns
 

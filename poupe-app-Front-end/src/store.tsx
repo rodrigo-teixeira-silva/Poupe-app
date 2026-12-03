@@ -1,34 +1,54 @@
-import React, { createContext, useContext, useEffect, useReducer, useState } from 'react';
-import type { Dispatch, ReactNode } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { SEED } from './data/seed';
+import React, { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Alert } from 'react-native';
+import { carregarEstado, sincronizar } from './api/sincronizacao';
+import { aoAlterarSessao, definirSessao, mensagemDeErro, type Sessao } from './api/client';
+import * as auth from './api/auth';
+import { apagarSessao, lerSessao, salvarSessao } from './sessao/armazenamento';
 import type { Action, AppState } from './types';
-import { congelarMesesPassados } from './utils';
+import { ANO, aplicarNovaRendaBase } from './utils';
 
-const KEY = '@compromissos2026:v1';
+// Estado global do app. A fonte dos dados é a API PoupeApp, e cada usuário tem os próprios dados:
+// 0. sessão: ao abrir, recupera o login salvo; sem login, o app mostra a tela de entrar/criar conta;
+// 1. com login, carrega tudo da API (carregarEstado);
+// 2. cada ação atualiza a tela na hora (reducer, "otimista") e vai para a API numa fila, em ordem;
+// 3. depois de cada ação, recarrega o estado oficial do servidor (ids novos, regras do backend).
+// Se a API recusar a ação, mostra o motivo e o recarregamento desfaz a mudança na tela.
 
 interface StoreValue {
+  /** Usuário logado (null = tela de login). */
+  sessao: Sessao | null;
+  /** Lendo a sessão salva no aparelho (ao abrir o app). */
+  iniciando: boolean;
+  entrar: (email: string, senha: string) => Promise<void>;
+  cadastrar: (email: string, senha: string) => Promise<void>;
+  sair: () => Promise<void>;
   state: AppState;
-  dispatch: Dispatch<Action>;
+  dispatch: (action: Action) => void;
+  /** Dados carregados ao menos uma vez. */
   ready: boolean;
+  /** Último erro de comunicação com a API (null = tudo certo). */
+  erro: string | null;
+  recarregar: () => Promise<void>;
 }
 
 const Ctx = createContext<StoreValue | null>(null);
-const clone = <T,>(o: T): T => JSON.parse(JSON.stringify(o));
-const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const uid = (): string => 'novo-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+const VAZIO: AppState = { config: { rendaBase: 0, alerta: 0.9, categorias: [] }, months: {}, parcelas: [] };
 
 function reducer(state: AppState, a: Action): AppState {
   switch (a.type) {
     case 'load':
       return a.state;
     case 'reset':
-      return clone(SEED);
+      return state; // "recarregar": tratado pela store, que busca tudo de novo na API
     case 'setConfig': {
-      const mudouRenda = a.patch.rendaBase !== undefined && a.patch.rendaBase !== state.config.rendaBase;
+      const novaRenda = a.patch.rendaBase;
+      const mudouRenda = novaRenda !== undefined && novaRenda !== state.config.rendaBase;
       return {
         ...state,
-        // Meses que já passaram guardam a renda antiga; o atual e os próximos seguem a nova
-        months: mudouRenda ? congelarMesesPassados(state.months, state.config.rendaBase) : state.months,
+        months: mudouRenda ? aplicarNovaRendaBase(state.months, state.config.rendaBase, novaRenda) : state.months,
         config: { ...state.config, ...a.patch },
       };
     }
@@ -68,26 +88,104 @@ function reducer(state: AppState, a: Action): AppState {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, SEED, clone);
+  const [state, localDispatch] = useReducer(reducer, VAZIO);
   const [ready, setReady] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [sessao, setSessao] = useState<Sessao | null>(null);
+  const [iniciando, setIniciando] = useState(true);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(KEY);
-        if (raw) dispatch({ type: 'load', state: JSON.parse(raw) as AppState });
-      } catch {
-        // sem dados salvos: segue com a planilha original
-      }
+  // Estado mais recente (para a fila de sincronização) e a própria fila
+  const estadoAtual = useRef(state);
+  estadoAtual.current = state;
+  const fila = useRef<Promise<void>>(Promise.resolve());
+
+  const recarregar = useCallback(async () => {
+    try {
+      localDispatch({ type: 'load', state: await carregarEstado(ANO) });
+      setErro(null);
       setReady(true);
-    })();
+    } catch (e) {
+      setErro(mensagemDeErro(e));
+    }
   }, []);
 
-  useEffect(() => {
-    if (ready) AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
-  }, [state, ready]);
+  // Volta ao estado de "sem login": limpa os dados da tela
+  const limpar = useCallback(() => {
+    localDispatch({ type: 'load', state: VAZIO });
+    setReady(false);
+    setErro(null);
+  }, []);
 
-  return <Ctx.Provider value={{ state, dispatch, ready }}>{children}</Ctx.Provider>;
+  // Ao abrir: recupera a sessão salva e carrega os dados do usuário
+  useEffect(() => {
+    // Token renovado pelo cliente: salva o novo. Sessão expirada: volta para o login.
+    aoAlterarSessao((nova) => {
+      setSessao(nova);
+      if (nova) salvarSessao(nova);
+      else {
+        apagarSessao();
+        limpar();
+      }
+    });
+    (async () => {
+      const salva = await lerSessao().catch(() => null);
+      if (salva) {
+        definirSessao(salva);
+        setSessao(salva);
+        await recarregar();
+      }
+      setIniciando(false);
+    })();
+    return () => aoAlterarSessao(null);
+  }, [recarregar, limpar]);
+
+  const iniciarSessao = useCallback(
+    async (nova: Sessao) => {
+      definirSessao(nova);
+      await salvarSessao(nova);
+      setSessao(nova);
+      await recarregar();
+    },
+    [recarregar]
+  );
+
+  // Erros (senha errada, e-mail já cadastrado...) sobem para a tela de login mostrar
+  const entrar = useCallback(async (email: string, senha: string) => iniciarSessao(await auth.entrar(email, senha)), [iniciarSessao]);
+  const cadastrar = useCallback(async (email: string, senha: string) => iniciarSessao(await auth.cadastrar(email, senha)), [iniciarSessao]);
+
+  const sair = useCallback(async () => {
+    definirSessao(null);
+    setSessao(null);
+    await apagarSessao();
+    limpar();
+  }, [limpar]);
+
+  const dispatch = useCallback(
+    (acao: Action) => {
+      if (acao.type === 'reset') {
+        recarregar();
+        return;
+      }
+      const antes = estadoAtual.current;
+      localDispatch(acao); // tela atualizada na hora
+      fila.current = fila.current.then(async () => {
+        try {
+          const mensagem = await sincronizar(acao, antes);
+          if (mensagem) Alert.alert('Pronto', mensagem);
+        } catch (e) {
+          Alert.alert('Não foi possível salvar', mensagemDeErro(e));
+        }
+        await recarregar(); // estado oficial do servidor (ou desfaz a mudança, se a API recusou)
+      });
+    },
+    [recarregar]
+  );
+
+  return (
+    <Ctx.Provider value={{ sessao, iniciando, entrar, cadastrar, sair, state, dispatch, ready, erro, recarregar }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useStore(): StoreValue {

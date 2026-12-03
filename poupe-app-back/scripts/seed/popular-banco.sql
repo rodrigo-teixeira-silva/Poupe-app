@@ -1,36 +1,51 @@
 -- =====================================================================
--- popular-banco.sql: carga de dados de DESENVOLVIMENTO do Poupe-app
+-- popular-banco.sql: carga de dados de DESENVOLVIMENTO do Poupe-app, para UM usuário
 -- Gerado por scripts/seed/gerar-seed.js a partir de
 -- poupe-app-Front-end/src/data/seed.ts (planilha Compromisso_melhorado.xlsx).
 -- NÃO edite à mão: altere o seed.ts e rode o gerador de novo.
 --
+-- Uso (o usuário precisa existir: cadastre no app ou em POST /api/auth/register):
+--   psql -v email=voce@exemplo.com -v ON_ERROR_STOP=1 -f popular-banco.sql
+--
 -- O que faz (tudo em uma transação; se algo falhar, nada é gravado):
---   1. APAGA todos os lançamentos, meses e parcelamentos (reinicia os IDs)
---   2. Atualiza a configuração (renda base e % de alerta)
---   3. Garante as categorias (não duplica as que já existem)
+--   1. APAGA os lançamentos, meses e parcelamentos DESSE usuário (os outros usuários não são afetados)
+--   2. Grava a configuração do usuário (renda base e % de alerta)
+--   3. Garante as categorias do usuário (não duplica as que já existem)
 --   4. Insere 6 parcelamentos, 12 meses de 2026 e 149 lançamentos
 --
 -- Pode ser rodado quantas vezes quiser: o resultado é sempre o mesmo.
--- ⚠️ Use só em desenvolvimento: os passos acima apagam os dados existentes.
---
--- Pré-requisito: migrations aplicadas (dotnet ef database update ...).
+-- ⚠️ Use só em desenvolvimento: o passo 1 apaga os dados existentes do usuário.
 -- =====================================================================
 
 SET client_encoding = 'UTF8';
 
 BEGIN;
 
--- 1. Limpa os dados de movimentação (Categorias e Configuracoes são mantidas)
-TRUNCATE "Lancamentos", "MesesReferencia", "Parcelamentos" RESTART IDENTITY;
+-- 0. Usuário dono dos dados (pelo e-mail informado em -v email=...)
+CREATE TEMP TABLE _usuario ON COMMIT DROP AS
+  SELECT "Id" AS id FROM "AspNetUsers" WHERE "NormalizedEmail" = upper(:'email');
 
--- 2. Configuração (registro único, Id 1, criado pela migration)
-UPDATE "Configuracoes"
-   SET "RendaMensalBase" = 6000.00,
-       "PercentualAlerta" = 0.9000
- WHERE "ConfiguracaoId" = 1;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM _usuario) <> 1 THEN
+    RAISE EXCEPTION 'Usuário não encontrado. Cadastre-o primeiro (no app ou em POST /api/auth/register).';
+  END IF;
+END $$;
+
+-- 1. Limpa os dados de movimentação do usuário
+DELETE FROM "Lancamentos"     WHERE "UsuarioId" = (SELECT id FROM _usuario);
+DELETE FROM "MesesReferencia" WHERE "UsuarioId" = (SELECT id FROM _usuario);
+DELETE FROM "Parcelamentos"   WHERE "UsuarioId" = (SELECT id FROM _usuario);
+
+-- 2. Configuração do usuário (uma por usuário)
+INSERT INTO "Configuracoes" ("UsuarioId", "RendaMensalBase", "PercentualAlerta")
+SELECT id, 6000.00, 0.9000 FROM _usuario
+ON CONFLICT ("UsuarioId") DO UPDATE
+   SET "RendaMensalBase" = EXCLUDED."RendaMensalBase", "PercentualAlerta" = EXCLUDED."PercentualAlerta";
 
 -- 3. Categorias usadas pelo app
-INSERT INTO "Categorias" ("Nome") VALUES
+INSERT INTO "Categorias" ("UsuarioId", "Nome")
+SELECT u.id, v.nome FROM _usuario u, (VALUES
   ('Moradia'),
   ('Contas'),
   ('Alimentação'),
@@ -41,39 +56,45 @@ INSERT INTO "Categorias" ("Nome") VALUES
   ('Impostos'),
   ('Parcelamentos'),
   ('Outros')
-ON CONFLICT ("Nome") DO NOTHING;
+) AS v (nome)
+ON CONFLICT ("UsuarioId", "Nome") DO NOTHING;
 
 -- 4. Parcelamentos (aba "Parcelas")
-INSERT INTO "Parcelamentos" ("Descricao", "ValorParcela", "NumeroParcelas", "PrimeiraParcela") VALUES
-  ('TV', 400.00, 10, DATE '2025-11-01'),
-  ('Viagem', 625.00, 8, DATE '2026-01-01'),
-  ('Bifê + Ornamentação (Élore)', 2000.00, 2, DATE '2026-09-01'),
-  ('Teclado', 358.01, 1, DATE '2026-09-01'),
-  ('Nubank', 55.74, 11, DATE '2026-08-01'),
-  ('Parcela TV do papai', 195.00, 5, DATE '2026-11-01');
+INSERT INTO "Parcelamentos" ("UsuarioId", "Descricao", "ValorParcela", "NumeroParcelas", "PrimeiraParcela")
+SELECT u.id, v.descricao, v.valor, v.parcelas, v.primeira FROM _usuario u, (VALUES
+  ('TV', 400.00::numeric, 10, DATE '2025-11-01'),
+  ('Viagem', 625.00::numeric, 8, DATE '2026-01-01'),
+  ('Bifê + Ornamentação (Élore)', 2000.00::numeric, 2, DATE '2026-09-01'),
+  ('Teclado', 358.01::numeric, 1, DATE '2026-09-01'),
+  ('Nubank', 55.74::numeric, 11, DATE '2026-08-01'),
+  ('Parcela TV do papai', 195.00::numeric, 5, DATE '2026-11-01')
+) AS v (descricao, valor, parcelas, primeira);
 
 -- 5. Meses de referência (uma aba mensal = um mês)
-INSERT INTO "MesesReferencia" ("Ano", "Mes", "RendaBase", "RendaExtra", "ValoresAParte") VALUES
-  (2026, 1, 6000.00, 0.00, 550.00),
-  (2026, 2, 6000.00, 0.00, 400.00),
-  (2026, 3, 6000.00, 1920.00, 550.00),
-  (2026, 4, 6000.00, 0.00, 550.00),
-  (2026, 5, 6000.00, 0.00, 550.00),
-  (2026, 6, 6000.00, 0.00, 550.00),
-  (2026, 7, 6000.00, 0.00, 550.00),
-  (2026, 8, 6000.00, 0.00, 550.00),
-  (2026, 9, 6000.00, 600.00, 0.00),
-  (2026, 10, 6000.00, 0.00, 525.00),
-  (2026, 11, 6000.00, 940.00, 427.00),
-  (2026, 12, 6000.00, 940.00, 525.00);
+INSERT INTO "MesesReferencia" ("UsuarioId", "Ano", "Mes", "RendaBase", "RendaExtra", "ValoresAParte")
+SELECT u.id, v.ano, v.mes, v.renda, v.extra, v.aparte FROM _usuario u, (VALUES
+  (2026, 1, 6000.00::numeric, 0.00::numeric, 550.00::numeric),
+  (2026, 2, 6000.00::numeric, 0.00::numeric, 400.00::numeric),
+  (2026, 3, 6000.00::numeric, 1920.00::numeric, 550.00::numeric),
+  (2026, 4, 6000.00::numeric, 0.00::numeric, 550.00::numeric),
+  (2026, 5, 6000.00::numeric, 0.00::numeric, 550.00::numeric),
+  (2026, 6, 6000.00::numeric, 0.00::numeric, 550.00::numeric),
+  (2026, 7, 6000.00::numeric, 0.00::numeric, 550.00::numeric),
+  (2026, 8, 6000.00::numeric, 0.00::numeric, 550.00::numeric),
+  (2026, 9, 6000.00::numeric, 600.00::numeric, 0.00::numeric),
+  (2026, 10, 6000.00::numeric, 0.00::numeric, 525.00::numeric),
+  (2026, 11, 6000.00::numeric, 940.00::numeric, 427.00::numeric),
+  (2026, 12, 6000.00::numeric, 940.00::numeric, 525.00::numeric)
+) AS v (ano, mes, renda, extra, aparte);
 
--- 6. Lançamentos: mês, categoria e parcelamento são ligados pelo NOME,
+-- 6. Lançamentos: mês, categoria e parcelamento são ligados pelo NOME (do próprio usuário),
 --    então o script não depende dos IDs gerados pelo banco.
 --    149 lançamentos; 43 com número de parcela, dos quais 25 ligados a um parcelamento.
 INSERT INTO "Lancamentos"
-       ("Descricao", "Valor", "ValorAlternativo", "Status", "MesReferenciaId", "CategoriaId", "ParcelamentoId", "NumeroParcela")
-SELECT v.descricao, v.valor, v.valor_alt, v.status, m."MesReferenciaId", c."CategoriaId", p."ParcelamentoId", v.numero_parcela
-  FROM (VALUES
+       ("UsuarioId", "Descricao", "Valor", "ValorAlternativo", "Status", "MesReferenciaId", "CategoriaId", "ParcelamentoId", "NumeroParcela")
+SELECT u.id, v.descricao, v.valor, v.valor_alt, v.status, m."MesReferenciaId", c."CategoriaId", p."ParcelamentoId", v.numero_parcela
+  FROM _usuario u
+ CROSS JOIN (VALUES
     (1, 1, 'Água', 0.00::numeric, NULL::numeric, 'Pago', 'Moradia', NULL, NULL::int),
     (1, 2, 'Energia', 615.15::numeric, NULL::numeric, 'Pago', 'Moradia', NULL, NULL::int),
     (1, 3, 'Internet', 259.80::numeric, NULL::numeric, 'Pago', 'Contas', NULL, NULL::int),
@@ -224,23 +245,23 @@ SELECT v.descricao, v.valor, v.valor_alt, v.status, m."MesReferenciaId", c."Cate
     (12, 11, 'Das Mei', 174.00::numeric, NULL::numeric, 'Pendente', 'Impostos', NULL, NULL::int),
     (12, 12, 'Shopee', 0.00::numeric, NULL::numeric, 'Pendente', 'Impostos', NULL, NULL::int)
        ) AS v (mes, ordem, descricao, valor, valor_alt, status, categoria, parcelamento, numero_parcela)
-  JOIN "MesesReferencia" m ON m."Ano" = 2026 AND m."Mes" = v.mes
-  JOIN "Categorias" c ON c."Nome" = v.categoria
-  LEFT JOIN "Parcelamentos" p ON p."Descricao" = v.parcelamento
+  JOIN "MesesReferencia" m ON m."UsuarioId" = u.id AND m."Ano" = 2026 AND m."Mes" = v.mes
+  JOIN "Categorias" c ON c."UsuarioId" = u.id AND c."Nome" = v.categoria
+  LEFT JOIN "Parcelamentos" p ON p."UsuarioId" = u.id AND p."Descricao" = v.parcelamento
  ORDER BY v.mes, v.ordem;
 
 -- Confere se nenhum lançamento ficou de fora (ex.: categoria inexistente)
 DO $$
 BEGIN
-  IF (SELECT count(*) FROM "Lancamentos") <> 149 THEN
-    RAISE EXCEPTION 'Esperados 149 lançamentos, mas % foram inseridos', (SELECT count(*) FROM "Lancamentos");
+  IF (SELECT count(*) FROM "Lancamentos" WHERE "UsuarioId" = (SELECT id FROM _usuario)) <> 149 THEN
+    RAISE EXCEPTION 'Esperados 149 lançamentos, mas a contagem não bate';
   END IF;
 END $$;
 
-COMMIT;
+-- Resumo da carga (antes do COMMIT, enquanto a tabela temporária existe)
+SELECT 'Categorias' AS tabela, count(*) AS registros FROM "Categorias" WHERE "UsuarioId" = (SELECT id FROM _usuario)
+UNION ALL SELECT 'Parcelamentos', count(*) FROM "Parcelamentos" WHERE "UsuarioId" = (SELECT id FROM _usuario)
+UNION ALL SELECT 'MesesReferencia', count(*) FROM "MesesReferencia" WHERE "UsuarioId" = (SELECT id FROM _usuario)
+UNION ALL SELECT 'Lancamentos', count(*) FROM "Lancamentos" WHERE "UsuarioId" = (SELECT id FROM _usuario);
 
--- Resumo da carga
-SELECT 'Categorias' AS tabela, count(*) AS registros FROM "Categorias"
-UNION ALL SELECT 'Parcelamentos', count(*) FROM "Parcelamentos"
-UNION ALL SELECT 'MesesReferencia', count(*) FROM "MesesReferencia"
-UNION ALL SELECT 'Lancamentos', count(*) FROM "Lancamentos";
+COMMIT;

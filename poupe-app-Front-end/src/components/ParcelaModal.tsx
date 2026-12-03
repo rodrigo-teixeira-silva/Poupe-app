@@ -19,10 +19,12 @@ interface Props {
   parcela: Parcela | null;
   onSave: (p: Parcela) => void;
   onDelete: (id: string) => void;
+  /** Cria um lançamento por parcela nos meses em que elas caem (só parcelamentos já salvos). */
+  onGerarLancamentos: (id: string) => void;
   onClose: () => void;
 }
 
-export default function ParcelaModal({ visible, parcela, onSave, onDelete, onClose }: Props) {
+export default function ParcelaModal({ visible, parcela, onSave, onDelete, onGerarLancamentos, onClose }: Props) {
   const [f, setF] = useState<Form>(EMPTY);
 
   useEffect(() => {
@@ -66,6 +68,7 @@ export default function ParcelaModal({ visible, parcela, onSave, onDelete, onClo
           })
         }
       />
+      {parcela && <Btn kind="ghost" label="Gerar lançamentos nos meses" onPress={() => onGerarLancamentos(parcela.id)} />}
       {parcela && <Btn kind="danger" label="Excluir parcelamento" onPress={() => onDelete(parcela.id)} />}
     </Sheet>
   );

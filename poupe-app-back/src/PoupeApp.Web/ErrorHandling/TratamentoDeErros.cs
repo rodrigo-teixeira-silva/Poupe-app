@@ -28,6 +28,12 @@ public static class TratamentoDeErros
             if (problem.Status is int status && Titulos.TryGetValue(status, out var titulo))
                 problem.Title = titulo;
 
+            // Login recusado pelo Identity ("Failed", "LockedOut"...): mensagem em português
+            if (problem.Status == StatusCodes.Status401Unauthorized && context.HttpContext.Request.Path.StartsWithSegments("/api/auth/login"))
+                problem.Detail = problem.Detail == "LockedOut"
+                    ? "Conta bloqueada temporariamente por excesso de tentativas. Tente mais tarde."
+                    : "E-mail ou senha inválidos.";
+
             // Qual requisição falhou (o traceId já é incluído pelo ASP.NET)
             problem.Instance ??= $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
         });

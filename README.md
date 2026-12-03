@@ -1,5 +1,7 @@
 # Poupe-app
 
+[![CI](https://github.com/rodrigo-teixeira-silva/Poupe-app/actions/workflows/ci.yml/badge.svg)](https://github.com/rodrigo-teixeira-silva/Poupe-app/actions/workflows/ci.yml)
+
 Aplicação de **controle financeiro pessoal**. Ela registra a renda e os gastos de cada mês, organiza os lançamentos por categoria, acompanha compras parceladas e mostra quanto sobra no mês.
 
 O projeto tem duas partes: uma **API .NET 10** com PostgreSQL (`poupe-app-back`) e um **app mobile Expo / React Native** (`poupe-app-Front-end`).
@@ -29,11 +31,15 @@ O modelo de dados veio de uma planilha de controle mensal: cada aba de mês ("Ja
 
 | Funcionalidade | Status |
 |---|---|
-| Categorias: listar, consultar e criar (com validação e nome único) | ✅ Implementada |
-| Meses de referência: renda base, renda extra, total de gastos, positivo, pendente, % gasto | 🧩 Modelo e cálculos prontos; falta a API |
-| Lançamentos: gastos do mês, status Pago/Pendente, vínculo com parcela ("3/10") | 🧩 Modelo pronto; falta a API |
-| Parcelamentos: valor total, parcelas pagas e restantes, saldo restante, quitado | 🧩 Modelo e cálculos prontos; falta a API |
-| Configuração: renda mensal base e percentual de alerta de gastos | 🧩 Modelo e valores iniciais prontos; falta a API |
+| **Contas de usuário:** cadastro, login e token; cada usuário tem os próprios dados | ✅ API + tela de login no app |
+| Categorias: CRUD, nome único, não exclui categoria em uso | ✅ API (base para refinar) |
+| Meses de referência: CRUD, renda copiada da configuração, totais (positivo, pendente, % gasto) | ✅ API (base para refinar) |
+| Lançamentos: CRUD por mês, status Pago/Pendente, vínculo com parcela ("3/10") | ✅ API (base para refinar) |
+| Parcelamentos: CRUD, valor total, parcelas lançadas e restantes, saldo, quitado | ✅ API (base para refinar) |
+| Configuração: consultar e alterar renda base e percentual de alerta | ✅ API (base para refinar) |
+| App mobile consumindo a API | ✅ O app usa a API como fonte dos dados |
+| Parcelamentos geram os lançamentos de cada mês | ✅ `POST /api/parcelamentos/{id}/lancamentos` + botão no app |
+| Filtros (ano, categoria, status) e paginação dos lançamentos | ✅ API |
 
 ## Tecnologias
 
@@ -54,7 +60,7 @@ O modelo de dados veio de uma planilha de controle mensal: cada aba de mês ("Ja
 |---|---|
 | Plataforma | Expo 54, React Native 0.81, React 19 |
 | Linguagem | TypeScript 5.9 (`strict`) |
-| Dados | AsyncStorage (salvos no próprio aparelho; ainda não usa a API) |
+| Dados | API PoupeApp, por um cliente HTTP tipado (`src/api`), com login e token guardado no `expo-secure-store` |
 | Telas | Início, Resumo, Mês, Parcelas, Ajustes |
 
 ## Estrutura do repositório
@@ -76,15 +82,16 @@ Poupe-app/
 │   │   ├── PoupeApp.Domain/        entidades e regras de negócio
 │   │   ├── PoupeApp.Application/   casos de uso, DTOs, interfaces
 │   │   ├── PoupeApp.Infra/         EF Core, PostgreSQL, repositórios, migrations (CriacaoInicial)
-│   │   └── PoupeApp.Web/           API: controllers, Program.cs, configuração
+│   │   └── PoupeApp.Web/           API: um controller por recurso, Program.cs, CORS, configuração
 │   └── tests/
-│       └── PoupeApp.Tests/         testes de Domain, Application e Infra
+│       └── PoupeApp.Tests/         testes de Domain, Application, Infra e da API
 └── poupe-app-Front-end/       app Expo / React Native (TypeScript)
     ├── App.tsx                ponto de entrada
     ├── src/screens/           telas (Home, Mes, Parcelas, Resumo, Config)
     ├── src/components/        componentes (modais, Sheet, Meter)
     ├── src/data/seed.ts       dados iniciais vindos da planilha
-    ├── src/store.tsx          estado do app + AsyncStorage
+    ├── src/api/               cliente HTTP da API e sincronização (API ⇄ telas)
+    ├── src/store.tsx          estado do app (fila de sincronização com a API)
     └── src/utils.ts           fórmulas da planilha
 ```
 
@@ -103,7 +110,7 @@ O backend segue **Clean Architecture**: as dependências sempre apontam para den
 | **Domain** | Entidades (`Categoria`, `Lancamento`, `MesReferencia`, `Parcelamento`, `Configuracao`) e cálculos como o positivo do mês e o saldo de parcelas | nada |
 | **Application** | Casos de uso (`CategoriaService`), DTOs, interfaces de repositório e `IUnitOfWork`, exceções de negócio | Domain |
 | **Infra** | `AppDbContext`, mapeamento das tabelas (`IEntityTypeConfiguration`), valores iniciais do banco, repositórios, migrations | Application |
-| **Web** | `Program.cs`, controllers e conversão de exceções em respostas HTTP | Application, Infra |
+| **Web** | `Program.cs`, um controller por recurso (base comum `ApiControllerBase`), CORS e a conversão de exceções em respostas HTTP | Application, Infra |
 
 **Caminho de uma requisição:** o controller (Web) chama o serviço (Application), que valida e aplica as regras; o serviço usa o repositório (Infra), que grava no PostgreSQL. A API tem **tratamento global de erros**: qualquer falha vira uma resposta `ProblemDetails` padronizada, com título em português e `traceId`:
 
@@ -160,15 +167,16 @@ dotnet tool restore
 # 3. Aplicar as migrations (cria as tabelas, a configuração inicial e as 10 categorias)
 dotnet ef database update --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
 
-# 3b. (Opcional) Popular com os dados da planilha: 12 meses, 149 lançamentos, 6 parcelamentos
-./scripts/seed/popular-banco.sh          # Linux/macOS
-# .\scripts\seed\popular-banco.ps1      # Windows (PowerShell)
+# 3b. (Opcional) Carregar a planilha (12 meses, 149 lançamentos, 6 parcelamentos) para um usuário.
+#     Antes, crie a conta: no app (Criar conta) ou em POST /api/auth/register.
+./scripts/seed/popular-banco.sh voce@exemplo.com                 # Linux/macOS
+# .\scripts\seed\popular-banco.ps1 -Email voce@exemplo.com      # Windows (PowerShell)
 
 # 4. Rodar a API
 dotnet run --project src/PoupeApp.Web --launch-profile http
 ```
 
-Depois abra **http://localhost:5211/swagger**.
+Depois abra **http://localhost:5211/swagger**. Os dados exigem login: crie uma conta em `POST /api/auth/register`, faça login em `POST /api/auth/login`, clique em **Authorize** e cole o `accessToken`.
 
 ### Front-end (app mobile)
 
@@ -177,10 +185,21 @@ Pré-requisitos: [Node.js](https://nodejs.org/) LTS e o app **Expo Go** no celul
 ```bash
 cd poupe-app-Front-end
 
-npm ci              # instala as dependências exatas do package-lock.json
-npx expo start      # leia o QR code com o Expo Go, ou tecle "a" (Android) / "i" (iOS)
-npm run typecheck   # checagem de tipos do TypeScript
+npm ci                          # instala as dependências exatas do package-lock.json
+cp .env.example .env.local      # endereço da API (ajuste conforme a tabela abaixo)
+npx expo start                  # leia o QR code com o Expo Go, ou tecle "a" (Android) / "i" (iOS)
+npm run typecheck               # checagem de tipos do TypeScript
 ```
+
+O app lê e grava tudo na **API**, então ela precisa estar rodando. O endereço vai em `EXPO_PUBLIC_API_URL`, no `.env.local`:
+
+| Onde o app roda | Endereço da API | Perfil da API |
+|---|---|---|
+| Navegador (Expo Web) ou simulador iOS | `http://localhost:5211` | `http` |
+| Emulador Android | `http://10.0.2.2:5211` | `http` |
+| Celular físico (Expo Go) | `http://<IP-do-computador>:5211` | `lan` (e liberar a porta 5211 no firewall) |
+
+Detalhes em [08-integracao-app-api.md](index-memory-workspace/08-integracao-app-api.md).
 
 > A pasta `node_modules` **não é versionada**. Ela é criada pelo `npm ci` em cada máquina.
 
@@ -198,6 +217,7 @@ Host=localhost;Port=5432;Database=poupe-app;Username=postgres;Password=postgres
 |---|---|
 | `http` | http://localhost:5211 |
 | `https` | https://localhost:7105 e http://localhost:5211 |
+| `lan` | http://0.0.0.0:5211 (aceita conexões da rede, para testar no celular) |
 
 ## API
 
@@ -211,11 +231,52 @@ Com a API rodando em ambiente de desenvolvimento:
 
 ### Endpoints
 
+Todos assíncronos, com um controller por recurso. **Todos exigem login** (`Authorization: Bearer <token>`), exceto os de `/api/auth`; sem token, a resposta é 401. Cada usuário só enxerga e altera os próprios dados.
+
 | Método | Rota | Descrição | Respostas |
 |---|---|---|---|
-| `GET` | `/api/categorias` | Lista as categorias em ordem alfabética | 200 |
+| **Autenticação** | | | |
+| `POST` | `/api/auth/register` | Cria a conta `{ email, password }` | 200, 400 |
+| `POST` | `/api/auth/login` | Devolve `accessToken` (1 hora) e `refreshToken` | 200, 401 |
+| `POST` | `/api/auth/refresh` | Renova o token `{ refreshToken }` | 200, 401 |
+| `GET` | `/api/auth/manage/info` | E-mail do usuário logado | 200, 401 |
+
+Detalhes em [10-usuarios-e-login.md](index-memory-workspace/10-usuarios-e-login.md).
+
+| Método | Rota | Descrição | Respostas |
+|---|---|---|---|
+| **Categorias** | | | |
+| `GET` | `/api/categorias` | Lista em ordem alfabética | 200 |
 | `GET` | `/api/categorias/{id}` | Busca uma categoria | 200, 404 |
-| `POST` | `/api/categorias` | Cria uma categoria | 201, 400, 409 |
+| `POST` | `/api/categorias` | Cria `{ "nome" }` | 201, 400, 409 |
+| `PUT` | `/api/categorias/{id}` | Renomeia `{ "nome" }` | 200, 400, 404, 409 |
+| `DELETE` | `/api/categorias/{id}` | Exclui (409 se tiver lançamentos) | 204, 404, 409 |
+| **Meses** | | | |
+| `GET` | `/api/meses?ano=2026` | Lista os meses (filtro de ano opcional), com os totais | 200 |
+| `GET` | `/api/meses/{id}` | Busca um mês com os totais | 200, 404 |
+| `POST` | `/api/meses` | Cria `{ ano, mes, rendaBase?, rendaExtra, valoresAParte }`; sem `rendaBase`, copia a da configuração | 201, 400, 409 |
+| `PUT` | `/api/meses/{id}` | Altera `{ rendaBase, rendaExtra, valoresAParte }` | 200, 400, 404 |
+| `DELETE` | `/api/meses/{id}` | Exclui o mês **e os lançamentos dele** | 204, 404 |
+| **Lançamentos** | | | |
+| `GET` | `/api/lancamentos?ano=&categoriaId=&status=&pagina=&tamanhoPagina=` | Lista com filtros opcionais; sem `pagina`, devolve tudo. O total vai no cabeçalho `X-Total-Count`. O app usa `?ano=2026` ao abrir | 200, 400 |
+| `GET` | `/api/meses/{mesId}/lancamentos` | Lançamentos de um mês | 200, 404 |
+| `GET` | `/api/lancamentos/{id}` | Busca um lançamento (com mês, categoria e parcela "3/10") | 200, 404 |
+| `POST` | `/api/lancamentos` | Cria `{ descricao, valor, valorAlternativo?, status, mesReferenciaId, categoriaId, parcelamentoId?, numeroParcela? }` | 201, 400 |
+| `PUT` | `/api/lancamentos/{id}` | Altera (mesmo corpo do POST) | 200, 400, 404 |
+| `PATCH` | `/api/lancamentos/{id}/status` | Só o status `{ "status": "Pago" }` | 200, 400, 404 |
+| `DELETE` | `/api/lancamentos/{id}` | Exclui | 204, 404 |
+| **Parcelamentos** | | | |
+| `GET` | `/api/parcelamentos` | Lista, com parcelas lançadas/restantes, saldo e quitado | 200 |
+| `GET` | `/api/parcelamentos/{id}` | Busca um parcelamento | 200, 404 |
+| `POST` | `/api/parcelamentos/{id}/lancamentos` | Cria um lançamento (Pendente) por parcela, no mês certo, criando os meses que faltam. Não duplica se rodar de novo. Corpo opcional `{ categoriaId }`; o padrão é "Parcelamentos" | 200, 400, 404 |
+| `POST` | `/api/parcelamentos` | Cria `{ descricao, valorParcela, numeroParcelas, primeiraParcela: "2026-01-01" }` | 201, 400 |
+| `PUT` | `/api/parcelamentos/{id}` | Altera (mesmo corpo do POST) | 200, 400, 404 |
+| `DELETE` | `/api/parcelamentos/{id}` | Exclui; os lançamentos ligados ficam, sem o vínculo | 204, 404 |
+| **Configuração** | | | |
+| `GET` | `/api/configuracao` | Renda mensal base e percentual de alerta | 200 |
+| `PUT` | `/api/configuracao` | Altera `{ rendaMensalBase, percentualAlerta }` (0.9 = 90%) | 200, 400 |
+
+O `status` dos lançamentos é texto no JSON: `"Pago"` ou `"Pendente"`.
 
 Exemplo:
 
@@ -300,8 +361,9 @@ Siga o padrão de **Categorias**, que é a implementação de referência:
 - A Application não conhece EF Core nem Npgsql.
 - Todo mapeamento de banco fica em `Infra/Persistence/Configurations`. Propriedades calculadas novas precisam de `builder.Ignore(...)`.
 - As versões de pacotes ficam só em `Directory.Packages.props`. No `.csproj`, use `<PackageReference Include="..." />`, sem `Version`.
-- Antes de abrir um PR, rode `dotnet build PoupeApp.slnx` (deve sair sem avisos) e `dotnet test PoupeApp.slnx`.
+- Antes de abrir um PR, rode `dotnet build PoupeApp.slnx` (deve sair sem avisos) e `dotnet test PoupeApp.slnx`. O **GitHub Actions** roda os mesmos passos (e o typecheck do front) em cada pull request; veja [09-ci.md](index-memory-workspace/09-ci.md).
 - Para formatar o código: `dotnet csharpier format .`
+- Corretor ortográfico: o `cspell.json` na raiz configura a extensão *Code Spell Checker* para inglês e português. Instale também a extensão de português que o VS Code recomenda ao abrir o projeto. Identificadores sem acento (`Lancamento`, `Configuracao`...) já estão na lista de palavras; para incluir outra, use a correção rápida *Add to workspace settings* ou edite o `cspell.json`.
 
 ## Documentação detalhada
 
@@ -316,15 +378,22 @@ A pasta [`index-memory-workspace/`](index-memory-workspace/README.md) traz:
 | [05-docker.md](index-memory-workspace/05-docker.md) | Comandos do Docker: subir, logs, psql, backup |
 | [06-popular-banco.md](index-memory-workspace/06-popular-banco.md) | Scripts para popular o banco com os dados da planilha |
 | [07-tratamento-de-erros.md](index-memory-workspace/07-tratamento-de-erros.md) | Tratamento global de erros da API |
+| [08-integracao-app-api.md](index-memory-workspace/08-integracao-app-api.md) | Integração do app com a API, CORS e as regras de status e renda base |
+| [09-ci.md](index-memory-workspace/09-ci.md) | GitHub Actions: o que é verificado em cada PR |
+| [10-usuarios-e-login.md](index-memory-workspace/10-usuarios-e-login.md) | Multiusuário: login, token, isolamento dos dados e segurança |
+| [11-checklist.md](index-memory-workspace/11-checklist.md) | **Checklist:** o que está pronto e o que falta |
 
 ## Status do projeto
 
-🚧 **Em desenvolvimento.**
+🚧 **Em desenvolvimento.** A lista completa do que está pronto e do que falta está no [checklist](index-memory-workspace/11-checklist.md).
 
-- ✅ Backend estruturado em Clean Architecture, compilando sem avisos e com 67 testes passando (unitários e de integração).
+- ✅ Backend estruturado em Clean Architecture, compilando sem avisos e com 127 testes passando (unitários e de integração).
 - ✅ Tratamento global de erros com respostas `ProblemDetails` padronizadas.
 - ✅ Swagger/OpenAPI, Docker do PostgreSQL e `dotnet-ef` configurados.
 - ✅ Migration inicial `CriacaoInicial` criada (5 tabelas + dados iniciais).
 - ✅ App mobile Expo / React Native com as telas Início, Resumo, Mês, Parcelas e Ajustes.
-- ⏳ Faltam as APIs de Meses, Lançamentos, Parcelamentos e Configuração.
-- ⏳ O app ainda guarda os dados no aparelho (AsyncStorage). Falta conectá-lo à API, o que exige configurar CORS e criar os endpoints restantes.
+- ✅ API com CRUD completo das 5 entidades, toda assíncrona (base pronta para o dev refinar).
+- ✅ App integrado à API (cliente HTTP, CORS para o Expo Web, perfil `lan` para testar no celular).
+- ✅ GitHub Actions validando backend e front-end em cada pull request.
+- ✅ Multiusuário: cadastro, login e token, com os dados isolados por usuário (filtro global no EF Core).
+- ⏳ Antes de publicar: HTTPS, limite de tentativas de login, envio de e-mail e proteção da `main` no GitHub.

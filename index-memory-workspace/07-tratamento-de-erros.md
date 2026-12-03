@@ -51,6 +51,7 @@ Controller → Service (Application) → Repository / AppDbContext (Infra) → P
 | `ConflictException` | 409 Conflito | Mensagem da exceção |
 | JSON malformado ou tipo errado (model binding) | 400 Dados inválidos | Lista em `errors` |
 | `BadHttpRequestException` (requisição malformada, corpo grande demais...) | O status dela (400, 413...) | "A requisição é inválida ou está malformada." |
+| Sem login ou token inválido | 401 Não autenticado | (vazio). No login com senha errada: "E-mail ou senha inválidos." |
 | Rota inexistente | 404 Não encontrado | (vazio) |
 | Método não permitido (ex.: `DELETE /api/categorias`) | 405 Método não permitido | (vazio) |
 | Cliente cancelou a requisição | 499, sem corpo | Registrado só como informação, não como erro |

@@ -36,7 +36,7 @@ public class TratamentoDeErrosTests
     public async Task NotFoundException_Vira404()
     {
         using var api = new ApiFactory();
-        var resposta = await api.CriarCliente().GetAsync("/api/categorias/999", Ct);
+        var resposta = await (await api.CriarClienteAsync()).GetAsync("/api/categorias/999", Ct);
 
         var json = await LerProblema(resposta, HttpStatusCode.NotFound, "Não encontrado");
         Assert.Equal("Categoria 999 não encontrada.", json.GetProperty("detail").GetString());
@@ -47,17 +47,17 @@ public class TratamentoDeErrosTests
     public async Task ValidationException_Vira400()
     {
         using var api = new ApiFactory();
-        var resposta = await api.CriarCliente().PostAsync("/api/categorias", Json("""{"nome":"  "}"""), Ct);
+        var resposta = await (await api.CriarClienteAsync()).PostAsync("/api/categorias", Json("""{"nome":"  "}"""), Ct);
 
         var json = await LerProblema(resposta, HttpStatusCode.BadRequest, "Dados inválidos");
-        Assert.Equal("O nome da categoria é obrigatório.", json.GetProperty("detail").GetString());
+        Assert.Equal("O campo Nome é obrigatório.", json.GetProperty("detail").GetString());
     }
 
     [Fact]
     public async Task ConflictException_Vira409()
     {
         using var api = new ApiFactory();
-        var resposta = await api.CriarCliente().PostAsync("/api/categorias", Json("""{"nome":"moradia"}"""), Ct);
+        var resposta = await (await api.CriarClienteAsync()).PostAsync("/api/categorias", Json("""{"nome":"moradia"}"""), Ct);
 
         var json = await LerProblema(resposta, HttpStatusCode.Conflict, "Conflito");
         Assert.Contains("Já existe uma categoria", json.GetProperty("detail").GetString());
@@ -67,7 +67,7 @@ public class TratamentoDeErrosTests
     public async Task JsonMalformado_Vira400ComErrosDeValidacao()
     {
         using var api = new ApiFactory();
-        var resposta = await api.CriarCliente().PostAsync("/api/categorias", Json("{nome:"), Ct);
+        var resposta = await (await api.CriarClienteAsync()).PostAsync("/api/categorias", Json("{nome:"), Ct);
 
         var json = await LerProblema(resposta, HttpStatusCode.BadRequest, "Dados inválidos");
         Assert.True(json.TryGetProperty("errors", out _));
@@ -77,7 +77,7 @@ public class TratamentoDeErrosTests
     public async Task RotaInexistente_Vira404EmProblemDetails()
     {
         using var api = new ApiFactory();
-        var resposta = await api.CriarCliente().GetAsync("/api/nao-existe", Ct);
+        var resposta = await (await api.CriarClienteAsync()).GetAsync("/api/nao-existe", Ct);
 
         await LerProblema(resposta, HttpStatusCode.NotFound, "Não encontrado");
     }
@@ -86,7 +86,7 @@ public class TratamentoDeErrosTests
     public async Task MetodoNaoPermitido_Vira405EmProblemDetails()
     {
         using var api = new ApiFactory();
-        var resposta = await api.CriarCliente().DeleteAsync("/api/categorias", Ct);
+        var resposta = await (await api.CriarClienteAsync()).DeleteAsync("/api/categorias", Ct);
 
         await LerProblema(resposta, HttpStatusCode.MethodNotAllowed, "Método não permitido");
     }
@@ -95,7 +95,7 @@ public class TratamentoDeErrosTests
     public async Task ErroInesperado_EmProducao_Vira500SemVazarDetalhes()
     {
         using var api = new ApiFactory("Production", TrocarRepositorioPorUmQueFalha);
-        var resposta = await api.CriarCliente().GetAsync("/api/categorias", Ct);
+        var resposta = await (await api.CriarClienteAsync()).GetAsync("/api/categorias", Ct);
 
         var json = await LerProblema(resposta, HttpStatusCode.InternalServerError, "Erro interno do servidor");
         Assert.Equal(GlobalExceptionHandler.MensagemErroInesperado, json.GetProperty("detail").GetString());
@@ -107,7 +107,7 @@ public class TratamentoDeErrosTests
     public async Task ErroInesperado_EmDesenvolvimento_IncluiDetalhesTecnicos()
     {
         using var api = new ApiFactory("Development", TrocarRepositorioPorUmQueFalha);
-        var resposta = await api.CriarCliente().GetAsync("/api/categorias", Ct);
+        var resposta = await (await api.CriarClienteAsync()).GetAsync("/api/categorias", Ct);
 
         var json = await LerProblema(resposta, HttpStatusCode.InternalServerError, "Erro interno do servidor");
         var exception = json.GetProperty("exception");
@@ -119,7 +119,7 @@ public class TratamentoDeErrosTests
     public async Task ClienteQueAceitaSoHtml_RecebeJsonMesmoAssim()
     {
         using var api = new ApiFactory();
-        var client = api.CriarCliente();
+        var client = await api.CriarClienteAsync();
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
 
         var resposta = await client.GetAsync("/api/categorias/999", Ct);
@@ -131,7 +131,7 @@ public class TratamentoDeErrosTests
     public async Task RequisicaoValida_NaoEhAfetada()
     {
         using var api = new ApiFactory();
-        var resposta = await api.CriarCliente().GetAsync("/api/categorias/1", Ct);
+        var resposta = await (await api.CriarClienteAsync()).GetAsync("/api/categorias/1", Ct);
 
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
         Assert.Equal("application/json", resposta.Content.Headers.ContentType?.MediaType);
@@ -151,8 +151,15 @@ public class TratamentoDeErrosTests
             throw new InvalidOperationException(MensagemInterna);
         public Task<Categoria?> ObterPorIdAsync(int id, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException(MensagemInterna);
-        public Task<bool> ExisteComNomeAsync(string nome, CancellationToken cancellationToken = default) =>
+        public Task<bool> ExisteAsync(int id, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException(MensagemInterna);
-        public void Adicionar(Categoria categoria) => throw new InvalidOperationException(MensagemInterna);
+        public Task<bool> ExisteComNomeAsync(string nome, int? ignorarId = null, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException(MensagemInterna);
+        public Task<bool> EmUsoAsync(int id, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException(MensagemInterna);
+        public Task<Categoria?> ObterPorNomeAsync(string nome, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException(MensagemInterna);
+        public void Adicionar(Categoria entidade) => throw new InvalidOperationException(MensagemInterna);
+        public void Remover(Categoria entidade) => throw new InvalidOperationException(MensagemInterna);
     }
 }

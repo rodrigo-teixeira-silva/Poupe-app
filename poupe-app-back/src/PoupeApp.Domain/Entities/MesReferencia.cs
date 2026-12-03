@@ -1,11 +1,15 @@
+using PoupeApp.Domain.Common;
 using PoupeApp.Domain.Enums;
 
 namespace PoupeApp.Domain.Entities;
 
 // Cada aba mensal da planilha ("Janeiro 26", "Novembro 26"...) vira um registro aqui
-public class MesReferencia
+public class MesReferencia : IPertenceAoUsuario
 {
     public int MesReferenciaId { get; set; }
+
+    // Dono do registro (preenchido automaticamente ao salvar)
+    public string UsuarioId { get; set; } = string.Empty;
 
     // 2000..2100
     public int Ano { get; set; }
