@@ -46,6 +46,7 @@ poupe-app-back/
 ├── dotnet-tools.json              Ferramentas locais: csharpier e dotnet-ef
 ├── docker-compose.yml             Sobe o PostgreSQL usando a imagem de docker/postgres
 ├── docker/postgres/Dockerfile     Imagem PostgreSQL 17 (alpine) do projeto
+├── scripts/seed/                  Popular/limpar o banco de desenvolvimento (ver 06-popular-banco.md)
 ├── launch.json                    Configuração de debug (VS Code) → PoupeApp.Web
 ├── src/
 │   ├── PoupeApp.Domain/

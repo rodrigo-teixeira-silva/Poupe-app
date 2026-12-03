@@ -189,6 +189,27 @@ Uma revisão completa do commit `81cf3ab` encontrou e corrigiu:
 
 **Verificado:** 13 cenários testados contra o `utils.ts` real (compilado com o TypeScript do projeto): meses passados ficam com a renda antiga, dezembro segue a nova, um mês com renda própria não é sobrescrito, uma segunda mudança de renda não altera os meses já fixados, e as viradas de ano (2025 e 2027) se comportam como esperado. Além disso, `npm run typecheck` passa sem erros e o bundle Android é gerado sem erros.
 
+## Etapa 9: scripts para popular o banco
+
+Novos arquivos em `poupe-app-back/scripts/seed/` (detalhes em [06-popular-banco.md](06-popular-banco.md)):
+
+| Arquivo | Função |
+|---|---|
+| `gerar-seed.js` | Lê o `seed.ts` do front-end e gera o SQL da carga |
+| `popular-banco.sql` | Carga gerada: 6 parcelamentos, 12 meses e 149 lançamentos, em uma única transação que pode ser repetida |
+| `limpar-dados.sql` | Volta ao estado pós-migration |
+| `popular-banco.ps1` / `popular-banco.sh` | Comando para Windows e Linux/macOS. Usam o container `poupe-postgres` se estiver rodando; senão, o `psql` local |
+
+Também foi criado na raiz um `.gitattributes`, que força fim de linha LF nos `.sh` para eles funcionarem no Linux. O `.ps1` é salvo em UTF-8 com BOM, para o Windows PowerShell 5.1 ler os acentos.
+
+**Verificado no PostgreSQL 17 local:**
+- a carga rodou pelo `.ps1` (duas vezes, com o mesmo resultado) e pelo `.sh`, incluindo o `--limpar`;
+- renda, gastos e positivo dos 12 meses são iguais aos do app;
+- os acentos e os 25 vínculos com parcelamentos estão corretos;
+- com um erro proposital no meio da carga, nada foi gravado e o script saiu com erro;
+- com a senha errada, os dois scripts falham com código de erro;
+- a API lê os dados carregados sem erros.
+
 ## Pontos que ficaram como estavam
 
 - O código do front-end não foi alterado, exceto pela correção do `seed.ts`. O app continua salvando os dados no aparelho, sem usar a API.

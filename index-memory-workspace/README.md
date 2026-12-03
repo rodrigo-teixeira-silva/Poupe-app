@@ -9,6 +9,7 @@ Documentação da estrutura do projeto e das mudanças feitas no backend. Comece
 | [03-como-rodar.md](03-como-rodar.md) | Pré-requisitos, banco PostgreSQL, build, testes, como rodar a API e os comandos de migrations |
 | [04-guia-de-continuidade.md](04-guia-de-continuidade.md) | Receita para criar uma nova funcionalidade nas 4 camadas e lista de próximos passos |
 | [05-docker.md](05-docker.md) | Comandos do Docker para o PostgreSQL: subir, parar, logs, psql, backup e problemas comuns |
+| [06-popular-banco.md](06-popular-banco.md) | Scripts e comandos para popular o banco de desenvolvimento com os dados da planilha |
 
 ## Visão geral do repositório
 

@@ -42,6 +42,9 @@ dotnet tool restore
 # 4. Aplicar a migration CriacaoInicial (cria as tabelas, a configuração inicial e as 10 categorias)
 dotnet ef database update --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
 
+# (Opcional) Popular com os dados da planilha: usa o container automaticamente
+./scripts/seed/popular-banco.sh          # ou .\scripts\seed\popular-banco.ps1 no Windows
+
 # 5. Rodar a API
 dotnet run --project src/PoupeApp.Web --launch-profile http
 ```

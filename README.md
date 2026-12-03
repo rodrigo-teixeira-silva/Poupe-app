@@ -71,6 +71,7 @@ Poupe-app/
 │   ├── dotnet-tools.json      ferramentas locais (dotnet-ef, csharpier)
 │   ├── docker-compose.yml     sobe o PostgreSQL
 │   ├── docker/postgres/       Dockerfile do PostgreSQL
+│   ├── scripts/seed/          scripts para popular o banco de desenvolvimento
 │   ├── src/
 │   │   ├── PoupeApp.Domain/        entidades e regras de negócio
 │   │   ├── PoupeApp.Application/   casos de uso, DTOs, interfaces
@@ -155,6 +156,10 @@ dotnet tool restore
 
 # 3. Aplicar as migrations (cria as tabelas, a configuração inicial e as 10 categorias)
 dotnet ef database update --project src/PoupeApp.Infra --startup-project src/PoupeApp.Web
+
+# 3b. (Opcional) Popular com os dados da planilha: 12 meses, 149 lançamentos, 6 parcelamentos
+./scripts/seed/popular-banco.sh          # Linux/macOS
+# .\scripts\seed\popular-banco.ps1      # Windows (PowerShell)
 
 # 4. Rodar a API
 dotnet run --project src/PoupeApp.Web --launch-profile http
@@ -305,6 +310,7 @@ A pasta [`index-memory-workspace/`](index-memory-workspace/README.md) traz:
 | [03-como-rodar.md](index-memory-workspace/03-como-rodar.md) | Execução, testes, migrations e problemas comuns |
 | [04-guia-de-continuidade.md](index-memory-workspace/04-guia-de-continuidade.md) | Receita de nova funcionalidade e próximos passos |
 | [05-docker.md](index-memory-workspace/05-docker.md) | Comandos do Docker: subir, logs, psql, backup |
+| [06-popular-banco.md](index-memory-workspace/06-popular-banco.md) | Scripts para popular o banco com os dados da planilha |
 
 ## Status do projeto
 

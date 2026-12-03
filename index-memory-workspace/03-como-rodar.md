@@ -71,6 +71,9 @@ dotnet ef migrations add NomeDescritivo --project src/PoupeApp.Infra --startup-p
 
 A pasta `Persistence/Migrations` já existe, então o EF grava as novas migrations nela automaticamente, sem precisar de `--output-dir`.
 
+Para popular o banco com os dados da planilha (12 meses, 149 lançamentos e 6 parcelamentos), veja [06-popular-banco.md](06-popular-banco.md):
+`./scripts/seed/popular-banco.sh` (Linux/macOS) ou `.\scripts\seed\popular-banco.ps1` (Windows).
+
 Fluxo de trabalho: altere uma entidade (Domain) ou o mapeamento dela (Infra/Configurations), rode `migrations add NomeDescritivo`, revise o arquivo gerado e rode `database update`.
 
 ## Rodar a API
