@@ -48,8 +48,19 @@ export function fmt(v: number | null | undefined): string {
 export const pct = (v: number | null | undefined): string =>
   `${Math.round((v || 0) * 100)}%`;
 
+// Aceita "1.234,56" (padrão BR) e também "12.50": o teclado decimal-pad de muitos
+// aparelhos Android mostra ponto como separador decimal.
 export function parseValor(s: string): number {
-  const n = parseFloat(String(s).replace(/\./g, "").replace(",", "."));
+  let t = String(s).trim().replace(/R\$|\s/g, "");
+  if (t.includes(",")) {
+    // Vírgula presente: ela é o decimal e os pontos são milhar
+    t = t.replace(/\./g, "").replace(",", ".");
+  } else if ((t.match(/\./g) ?? []).length > 1 || /\.\d{3}$/.test(t)) {
+    // "1.234.567" ou "1.234": pontos de milhar
+    t = t.replace(/\./g, "");
+  }
+  // Caso restante ("12.5", "12.50", "1234"): ponto único é o decimal
+  const n = parseFloat(t);
   return Number.isFinite(n) ? n : 0;
 }
 

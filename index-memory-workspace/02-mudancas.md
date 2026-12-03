@@ -156,6 +156,22 @@ O PR #1 (`develop` → `main`) foi mesclado, e o commit `81cf3ab Update front en
 
 **Verificado:** backend com 0 avisos, 0 erros e 49 de 49 testes; front-end com `npm ci` limpo (629 pacotes, a partir de uma cópia só com os arquivos versionados) e `npm run typecheck` sem erros.
 
+## Etapa 7: revisão do front-end
+
+Uma revisão completa do commit `81cf3ab` encontrou e corrigiu:
+
+| Problema | Correção |
+|---|---|
+| `react-native` 0.81.4, mas o Expo SDK 54 espera 0.81.5 (`expo install --check` acusava a diferença) | Atualizado com `expo install --fix`, o mesmo comando recomendado no README do front-end |
+| `npm audit`: 13 vulnerabilidades (1 crítica, 4 altas), todas em ferramentas internas do Expo (CLI e bundler) | `npm audit fix` (sem `--force`) corrigiu a crítica e caiu para 9. As 9 restantes só somem atualizando o Expo para o SDK 58, uma mudança grande que ficou de fora |
+| **Bug no valor digitado:** `parseValor` tratava todo ponto como milhar. Como o teclado `decimal-pad` de muitos Android mostra ponto como decimal, digitar `12.50` gravava R$ 1.250,00 | `parseValor` passou a aceitar `12,50`, `12.50`, `1.234,56`, `1.234` e `R$ 1.500,00`. Os 14 formatos testados deram o valor certo |
+
+**Conferido e sem problema:** os logs `.deep-copilot` e os arquivos `.idea` que ficaram no histórico não têm senhas nem chaves; as fórmulas de `src/utils.ts` batem com as do Domain do backend; o seed tem os 12 meses; a configuração do Expo (`app.json`, `babel.config.js`, `tsconfig.json`) segue o padrão.
+
+**Verificado:** `npm ci` limpo, `expo install --check` sem pendências, `npm run typecheck` sem erros e `expo export --platform android` gerando o bundle sem erros.
+
+**Diferença de regra entre front e back (não é bug, mas precisa ser decidida ao integrar):** no app, a renda de cada mês usa a `rendaBase` atual da configuração. Se ela muda, todos os meses passados mudam junto. No backend, cada `MesReferencia` guarda a própria `RendaBase`, justamente para não alterar o histórico.
+
 ## Pontos que ficaram como estavam
 
 - O código do front-end não foi alterado, exceto pela correção do `seed.ts`. O app continua salvando os dados no aparelho, sem usar a API.

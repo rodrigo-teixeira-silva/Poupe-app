@@ -40,6 +40,8 @@ Siga o mesmo padrão de **Categorias**, que é a implementação de referência.
 - **Categorias**: completar com editar e excluir. Ao excluir, tratar a FK `Restrict`: uma categoria com lançamentos não pode ser apagada, o que deveria virar um 409.
 
 **Melhorias técnicas**
+- **Renda base por mês no app:** hoje o front calcula todos os meses com a `rendaBase` atual; o backend guarda a renda de cada mês para preservar o histórico. Alinhar isso ao integrar.
+- **Atualizar o Expo** (SDK 54 → 58) para eliminar as 9 vulnerabilidades restantes das ferramentas de build; é uma mudança grande, e as telas precisam ser testadas depois.
 - **Conectar o app à API:** hoje o `poupe-app-Front-end` guarda tudo no aparelho (AsyncStorage, `src/store.tsx`). Para usar o backend, é preciso configurar CORS no `Program.cs`, criar os endpoints que faltam e trocar o `store` por chamadas HTTP. As fórmulas de `src/utils.ts` já existem no Domain (`MesReferencia`, `Parcelamento`).
 - Tirar a senha do `appsettings.json` e passar a usar *user secrets* ou variáveis de ambiente.
 - Testes de integração da API com `WebApplicationFactory` (e, se quiser, Testcontainers para um PostgreSQL real).
