@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useStore } from '../store';
-import { C, R, num } from '../theme';
+import { useStore } from '@/store';
+import { C, R, num } from '@/theme';
 import { MESES, MESES_CURTO, fmt, pct, monthStats, categoryTotals, rendaBaseDoMes } from '../utils';
-import Meter from '../components/Meter';
-import ItemModal from '../components/ItemModal';
-import MonthModal from '../components/MonthModal';
-import type { Item } from '../types';
+import Meter from '@/components/Meter';
+import ItemModal from '@/components/ItemModal';
+import MonthModal from '@/components/MonthModal';
+import type { Item } from '@/types';
 
 interface Props {
   month: number;
@@ -54,15 +54,15 @@ export default function MesScreen({ month, setMonth }: Props) {
         {/* Destaque: quanto sobrou */}
         <View style={s.hero}>
           <Text style={s.heroLabel}>Positivo do mês</Text>
-          <Text style={[s.heroValue, st.positivo < 0 && { color: '#FFB4AB' }]}>{fmt(st.positivo)}</Text>
+          <Text style={[s.heroValue, st.positivo < 0 && { color: C.heroNegative }]}>{fmt(st.positivo)}</Text>
 
           <View style={{ marginTop: 18 }}>
             <Meter
               value={st.pctGasto}
-              color={alerta ? '#FF8A7A' : '#6FD3A5'}
+              color={alerta ? C.meterNegative : C.meterPositive}
               mark={config.alerta}
               markColor={C.onInk}
-              track="rgba(255,255,255,0.15)"
+              track={C.meterTrack}
               height={10}
             />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
@@ -223,7 +223,7 @@ const s = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 30,
     elevation: 4,
-    shadowColor: '#000',
+    shadowColor: C.shadow,
     shadowOpacity: 0.2,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },

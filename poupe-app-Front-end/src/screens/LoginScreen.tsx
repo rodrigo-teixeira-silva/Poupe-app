@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useStore } from '../store';
-import { C, R } from '../theme';
-import { Field, inputStyle } from '../components/Sheet';
-import { mensagemDeErro } from '../api/client';
+import { useStore } from '@/store';
+import { C, R } from '@/theme';
+import { Field, inputStyle } from '@/components/Sheet';
+import { mensagemDeErro } from '@/services/client';
+import SplashScreen from '@/screens/SplashScreen';
 
 type Modo = 'entrar' | 'cadastrar';
 
-// Entrar ou criar conta. Cada usuário tem os próprios dados (categorias, meses, lançamentos...).
-// A senha precisa ter 8 caracteres ou mais, com número, letra maiúscula e minúscula (regra da API).
 export default function LoginScreen() {
   const { entrar, cadastrar } = useStore();
+  const [splash, setSplash] = useState(true);
   const [modo, setModo] = useState<Modo>('entrar');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -91,6 +91,8 @@ export default function LoginScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      {splash && <SplashScreen onFinish={() => setSplash(false)} />}
     </KeyboardAvoidingView>
   );
 }

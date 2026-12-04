@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useStore } from '../store';
-import { C, R, num } from '../theme';
-import { MESES, fmt, pct, monthStats } from '../utils';
-import Meter from '../components/Meter';
-import type { TabKey } from '../types';
+import { useStore } from '@/store';
+import { C, R, num } from '@/theme';
+import { MESES, fmt, pct, monthStats } from '@/utils';
+import Meter from '@/components/Meter';
+import type { TabKey } from '@/types';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -44,20 +44,20 @@ export default function HomeScreen({ month, onNavigate }: Props) {
             </View>
           </View>
           <Pressable accessibilityLabel="Notificações" style={s.bell}>
-            <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
+            <Ionicons name="notifications-outline" size={22} color={C.onInk} />
           </Pressable>
         </View>
 
         <Text style={[s.sub, { marginTop: 26, fontSize: 15 }]}>Positivo do mês</Text>
-        <Text style={[s.balance, st.positivo < 0 && { color: '#FFB4AB' }]}>{fmt(st.positivo)}</Text>
+        <Text style={[s.balance, st.positivo < 0 && { color: C.heroNegative }]}>{fmt(st.positivo)}</Text>
 
         <View style={{ marginTop: 14 }}>
           <Meter
             value={st.pctGasto}
-            color={alerta ? '#FF8A7A' : '#6FD3A5'}
+            color={alerta ? C.meterNegative : C.meterPositive}
             mark={config.alerta}
-            markColor="#FFFFFF"
-            track="rgba(255,255,255,0.18)"
+            markColor={C.onInk}
+            track={C.meterTrack}
             height={8}
           />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
@@ -133,15 +133,15 @@ export default function HomeScreen({ month, onNavigate }: Props) {
 const s = StyleSheet.create({
   header: { backgroundColor: C.ink, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 56 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  logo: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 44, height: 44, borderRadius: 14, backgroundColor: C.onInk, alignItems: 'center', justifyContent: 'center' },
   logoText: { color: C.ink, fontSize: 26, fontWeight: '800' },
-  brand: { color: '#FFFFFF', fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
+  brand: { color: C.onInk, fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
   sub: { color: C.onInkMuted, fontSize: 13, fontWeight: '600' },
-  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
-  balance: { color: '#FFFFFF', fontSize: 38, fontWeight: '800', letterSpacing: -1, marginTop: 2, ...num },
+  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.glass, alignItems: 'center', justifyContent: 'center' },
+  balance: { color: C.onInk, fontSize: 38, fontWeight: '800', letterSpacing: -1, marginTop: 2, ...num },
   small: { color: C.onInkMuted, fontSize: 12, fontWeight: '600' },
-  mini: { flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: R.md, padding: 12 },
-  miniValue: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', marginTop: 3, ...num },
+  mini: { flex: 1, backgroundColor: C.glassSubtle, borderRadius: R.md, padding: 12 },
+  miniValue: { color: C.onInk, fontSize: 16, fontWeight: '700', marginTop: 3, ...num },
   actions: {
     flexDirection: 'row',
     marginHorizontal: 20,
@@ -157,11 +157,11 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   action: { flex: 1, alignItems: 'center', gap: 8 },
-  actionIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: '#E3EAFF', alignItems: 'center', justifyContent: 'center' },
+  actionIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: C.actionBg, alignItems: 'center', justifyContent: 'center' },
   actionLabel: { color: C.ink, fontSize: 12, fontWeight: '700' },
   banner: { marginHorizontal: 20, marginTop: 12, backgroundColor: C.warnBg, borderRadius: R.md, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  bannerText: { color: '#5C3A00', fontSize: 14, fontWeight: '600' },
-  bannerValue: { color: '#5C3A00', fontSize: 15, fontWeight: '800', ...num },
+  bannerText: { color: C.warningText, fontSize: 14, fontWeight: '600' },
+  bannerValue: { color: C.warningText, fontSize: 15, fontWeight: '800', ...num },
   listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, marginTop: 20 },
   h2: { fontSize: 17, fontWeight: '700', color: C.ink },
   link: { color: C.ink, fontSize: 13, fontWeight: '700' },

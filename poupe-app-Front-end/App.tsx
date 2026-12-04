@@ -18,7 +18,7 @@ import ParcelasScreen from "./src/screens/ParcelasScreen";
 import ConfigScreen from "./src/screens/ConfigScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import type { TabKey } from "./src/types";
-import { API_URL } from "./src/api/config";
+import { API_URL } from "./src/services/config";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 const TABS: { key: TabKey; label: string; on: IconName; off: IconName }[] = [

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useStore } from '../store';
-import { C, R } from '../theme';
-import { parseValor, valorToInput } from '../utils';
-import { inputStyle } from '../components/Sheet';
-import type { Config } from '../types';
+import { useStore } from '@/store';
+import { C, R } from '@/theme';
+import { parseValor, valorToInput } from '@/utils';
+import { inputStyle } from '@/components/Sheet';
+import type { Config } from '@/types';
 
 export default function ConfigScreen() {
   const { state, dispatch, sessao, sair } = useStore();

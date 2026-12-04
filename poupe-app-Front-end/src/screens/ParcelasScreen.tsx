@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useStore } from '../store';
-import { C, R, num } from '../theme';
-import { fmt, parcelaStats } from '../utils';
-import Meter from '../components/Meter';
-import ParcelaModal from '../components/ParcelaModal';
-import type { Parcela } from '../types';
+import { useStore } from '@/store';
+import { C, R, num } from '@/theme';
+import { fmt, parcelaStats } from '@/utils';
+import Meter from '@/components/Meter';
+import ParcelaModal from '@/components/ParcelaModal';
+import type { Parcela } from '@/types';
 
 export default function ParcelasScreen() {
   const { state, dispatch } = useStore();
@@ -103,7 +103,7 @@ const s = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 30,
     elevation: 4,
-    shadowColor: '#000',
+    shadowColor: C.shadow,
     shadowOpacity: 0.2,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },

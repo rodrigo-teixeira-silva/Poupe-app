@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import type { Sessao } from '../api/client';
+import type { Sessao } from '../services/client';
 
 // Guarda a sessão entre aberturas do app:
 // - celular: armazenamento seguro do sistema (Keychain no iOS, Keystore no Android);

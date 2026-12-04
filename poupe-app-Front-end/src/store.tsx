@@ -1,9 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
-import { carregarEstado, sincronizar } from './api/sincronizacao';
-import { aoAlterarSessao, definirSessao, mensagemDeErro, type Sessao } from './api/client';
-import * as auth from './api/auth';
+import { carregarEstado, sincronizar } from './services/sincronizacao';
+import { aoAlterarSessao, definirSessao, mensagemDeErro, type Sessao } from './services/client';
+import * as auth from './services/auth';
 import { apagarSessao, lerSessao, salvarSessao } from './sessao/armazenamento';
 import type { Action, AppState } from './types';
 import { ANO, aplicarNovaRendaBase } from './utils';

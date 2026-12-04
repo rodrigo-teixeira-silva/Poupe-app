@@ -1,9 +1,9 @@
 import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { useStore } from '../store';
-import { C, R, num } from '../theme';
-import { MESES, fmt, pct, monthStats, parcelaStats } from '../utils';
-import Meter from '../components/Meter';
+import { useStore } from '@/store';
+import { C, R, num } from '@/theme';
+import { MESES, fmt, pct, monthStats, parcelaStats } from '@/utils';
+import Meter from '@/components/Meter';
 
 interface Props {
   onOpenMonth: (m: number) => void;
@@ -28,7 +28,7 @@ export default function ResumoScreen({ onOpenMonth }: Props) {
 
       <View style={s.hero}>
         <Text style={s.heroLabel}>Positivo no ano</Text>
-        <Text style={[s.heroValue, total.positivo < 0 && { color: '#FFB4AB' }]}>{fmt(total.positivo)}</Text>
+        <Text style={[s.heroValue, total.positivo < 0 && { color: C.heroNegative }]}>{fmt(total.positivo)}</Text>
         <View style={{ flexDirection: 'row', marginTop: 16, gap: 24 }}>
           <View>
             <Text style={s.heroSub}>Renda</Text>

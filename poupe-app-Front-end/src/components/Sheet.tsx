@@ -90,7 +90,7 @@ export const inputStyle: TextStyle = {
 
 const s = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(16,33,28,0.45)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: C.overlay },
   sheet: {
     backgroundColor: C.surface,
     borderTopLeftRadius: R.lg,
